@@ -7,6 +7,7 @@ export {
   types
 } from "./catalog.ts";
 export {
+  demoProject,
   getPurchaseBudget,
   initialProject,
   legacyStarterItems,
@@ -25,9 +26,7 @@ export {
   serializeProject,
   readEncryptedRecord,
   newProtection,
-  readLocal,
-  unlockLocal,
-  writeLocal
+  unlockLocal
 } from "./storage.ts";
 export { validateImport } from "./validateImport.ts";
 export { parseVoice } from "./voice.ts";

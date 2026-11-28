@@ -4,12 +4,13 @@ import { usePrivacy } from "../hooks/index.ts";
 export type PrivacyProps = {
   isProtected: boolean;
   protect: (password: string) => void;
-  lock: () => void;
+  lock?: () => void;
   error: string;
+  busy?: boolean;
 };
 
 export const Privacy = (props: PrivacyProps) => {
-  const { isProtected, lock, error } = props;
+  const { isProtected, lock, error, busy } = props;
   const { password, confirm, mismatch, submit, changePassword, changeConfirmation } =
     usePrivacy(props);
   return (
@@ -35,6 +36,7 @@ export const Privacy = (props: PrivacyProps) => {
               maxLength={250}
               autoComplete='new-password'
               required
+              disabled={busy}
               value={password}
               onChange={changePassword}
             />
@@ -46,6 +48,7 @@ export const Privacy = (props: PrivacyProps) => {
               maxLength={250}
               autoComplete='new-password'
               required
+              disabled={busy}
               value={confirm}
               onChange={changeConfirmation}
             />
@@ -63,7 +66,7 @@ export const Privacy = (props: PrivacyProps) => {
             Заблокировать
           </Button>
         ) : (
-          <button className='btn primary' type='submit'>
+          <button className='btn primary' type='submit' disabled={busy}>
             <Icon name='lock' />
             Зашифровать
           </button>

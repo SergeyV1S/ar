@@ -844,7 +844,7 @@
       @apply text-[17px];
     }
     .dialog-body {
-      @apply p-3;
+      @apply p-3 pt-0;
     }
     .dialog-body input,
     .dialog-body select,
@@ -1565,7 +1565,9 @@
 }
 
 @layer components {
-  body:has(.planner-flow) { min-height: 100dvh; }
+  body:has(.planner-flow) {
+    min-height: 100dvh;
+  }
   .planner-hero {
     min-height: 196px;
     background: #f3efe6;
@@ -1576,34 +1578,117 @@
     object-position: 78% 56%;
     mask-image: linear-gradient(to right, transparent, black 35%);
   }
-  .planner-hero-copy { overflow-wrap: anywhere; }
-  .planner-steps { background: transparent; padding: 0; }
-  .planner-step { justify-content: center; text-align: center; }
-  .planner-step[aria-current='step'] { background: var(--planner-card); box-shadow: 0 3px 12px #233a2310; }
-  .planner-flow .panel { border-radius: 18px; }
-  .guided-measure-options .inline-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-  .planner-flow .guided-measure-options .btn {
-    flex-direction: column; min-width: 0; padding: 8px 2px; gap: 5px;
-    background: transparent; color: var(--planner-accent); font-size: .78rem;
+  .planner-hero-copy {
+    overflow-wrap: anywhere;
   }
-  .guided-measure-options .btn svg { width: 23px; height: 23px; }
-  .opening .field:last-child:has(option[value="start"]) { grid-column: 1 / -1; }
-  .opening-entry { background: var(--planner-paper); border-radius: 12px; margin-block: 8px; padding-inline: 12px; }
-  .opening-entry > summary, .purchase-settings > summary { display: flex; align-items: center; gap: 9px; min-height: 48px; list-style: none; cursor: pointer; }
-  .opening-entry > summary small, .purchase-settings > summary small { margin-inline-start: auto; font-size: .8rem; color: var(--planner-muted); font-weight: 550; }
-  .opening-entry > summary svg:first-child { color: var(--planner-accent); }
-  .opening-entry[open] > summary svg:last-child, .purchase-settings[open] > summary svg:last-child { transform: rotate(180deg); }
-  .opening-entry .opening { background: transparent; padding-inline: 0; }
-  .guided-openings .opening-entry .opening { padding-top: 4px; padding-bottom: 50px; }
-  .guided-openings .opening-entry .remove-opening { top: auto; bottom: 2px; }
-  .guided-openings .form-section-title { margin-top: 0; }
-  @media (max-width:680px) {
-    .planner-hero { min-height: 154px; padding: 19px; }
-    .planner-hero-image { display: block; width: 63%; object-position: 80% 50%; }
-    .planner-hero-copy { max-width: 59%; }
-    .planner-hero h1 { font-size: 1.65rem; line-height: 1.08; }
-    .planner-hero p { font-size: .8rem; line-height: 1.45; }
-    .planner-steps { grid-template-columns: auto auto auto auto; gap: 1px; }
-    .planner-step { padding-inline: 2px; font-size: .78rem; }
+  .planner-steps {
+    background: transparent;
+    padding: 0;
+  }
+  .planner-step {
+    justify-content: center;
+    text-align: center;
+  }
+  .planner-step[aria-current="step"] {
+    background: var(--planner-card);
+    box-shadow: 0 3px 12px #233a2310;
+  }
+  .planner-flow .panel {
+    border-radius: 18px;
+  }
+  .guided-measure-options .inline-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .planner-flow .guided-measure-options .btn {
+    flex-direction: column;
+    min-width: 0;
+    padding: 8px 2px;
+    gap: 5px;
+    background: transparent;
+    color: var(--planner-accent);
+    font-size: 0.78rem;
+  }
+  .guided-measure-options .btn svg {
+    width: 23px;
+    height: 23px;
+  }
+  .opening .field:last-child:has(option[value="start"]) {
+    grid-column: 1 / -1;
+  }
+  .opening-entry {
+    background: var(--planner-paper);
+    border-radius: 12px;
+    margin-block: 8px;
+    padding-inline: 12px;
+  }
+  .opening-entry > summary,
+  .purchase-settings > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .opening-entry > summary small,
+  .purchase-settings > summary small {
+    margin-inline-start: auto;
+    font-size: 0.8rem;
+    color: var(--planner-muted);
+    font-weight: 550;
+  }
+  .opening-entry > summary svg:first-child {
+    color: var(--planner-accent);
+  }
+  .opening-entry[open] > summary svg:last-child,
+  .purchase-settings[open] > summary svg:last-child {
+    transform: rotate(180deg);
+  }
+  .opening-entry .opening {
+    background: transparent;
+    padding-inline: 0;
+  }
+  .guided-openings .opening-entry .opening {
+    padding-top: 4px;
+    padding-bottom: 50px;
+  }
+  .guided-openings .opening-entry .remove-opening {
+    top: auto;
+    bottom: 2px;
+  }
+  .guided-openings .form-section-title {
+    margin-top: 0;
+  }
+  @media (max-width: 680px) {
+    .planner-hero {
+      min-height: 154px;
+      padding: 19px;
+    }
+    .planner-hero-image {
+      display: block;
+      width: 63%;
+      object-position: 80% 50%;
+    }
+    .planner-hero-copy {
+      max-width: 59%;
+    }
+    .planner-hero h1 {
+      font-size: 1.65rem;
+      line-height: 1.08;
+    }
+    .planner-hero p {
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .planner-steps {
+      grid-template-columns: auto auto auto auto;
+      gap: 1px;
+    }
+    .planner-step {
+      padding-inline: 2px;
+      font-size: 0.78rem;
+    }
   }
 }

@@ -1,83 +1,43 @@
-import type { ChangeEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { flushSync } from "react-dom";
 
 import { download } from "../../../shared/helpers/index.ts";
-import { getImportError, makeCsv } from "../helpers/index.ts";
-import { procurementMissing, readEncryptedRecord, validateImport } from "../mock/index.ts";
+import { makeCsv } from "../helpers/index.ts";
+import { procurementMissing } from "../mock/index.ts";
 import { drawPlan } from "../planning/index.ts";
 import type {
-  EncryptedRecord,
   ExportFormat,
   Inspection,
   Item,
   Positions,
   Project
 } from "../types/index.ts";
+import { getProjectTitle } from "../workspace/index.ts";
 
 type Options = {
   project: Project;
-  readOnly: boolean;
   allItems: Item[];
   bought: Item[];
   positions: Positions;
   inspection: Inspection;
-  importPlain: (project: Project) => void;
-  importEncrypted: (record: EncryptedRecord) => void;
+  isProtected: boolean;
   backup: () => Promise<string>;
-  clearSelection: () => void;
   close: () => void;
   notify: (message: string) => void;
 };
 
 export const useProjectFiles = ({
   project,
-  readOnly,
   allItems,
   bought,
   positions,
   inspection,
-  importPlain,
-  importEncrypted,
+  isProtected,
   backup,
-  clearSelection,
   close,
   notify
 }: Options) => {
   const [printImage, setPrintImage] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
-  const importAttempt = useRef<AbortController | null>(null);
-  const cancelImport = useCallback(() => importAttempt.current?.abort(), []);
-
-  useEffect(() => cancelImport, [readOnly, cancelImport]);
-
-  const importProject = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || readOnly) return;
-    cancelImport();
-    const attempt = new AbortController();
-    importAttempt.current = attempt;
-    try {
-      if (file.size > 24 * 1024 * 1024) throw new Error("Файл проекта превышает 24 МБ.");
-      const text = await file.text();
-      if (attempt.signal.aborted) return;
-      const input: unknown = JSON.parse(text);
-      const record = readEncryptedRecord(input);
-      if (record) {
-        clearSelection();
-        close();
-        importEncrypted(record);
-        return;
-      }
-      importPlain(validateImport(input));
-      clearSelection();
-      close();
-      notify("Проект загружен из файла.");
-    } catch (error) {
-      if (!attempt.signal.aborted) notify(getImportError(error));
-    }
-  };
 
   const exportData = async (format: ExportFormat) => {
     if ((format === "pdf" || format === "csv") && project.mode === "office" && procurementMissing(project).length) {
@@ -101,7 +61,10 @@ export const useProjectFiles = ({
         notify("Не удалось подготовить защищённую копию проекта.");
         return;
       }
-      download(`Метрика — ${filename}.json`, contents, "application/json;charset=utf-8");
+      const title = isProtected
+        ? "Защищённый проект"
+        : getProjectTitle(project).replace(/[\\/:*?"<>|]/g, "_").slice(0, 60);
+      download(`Метрика — ${title}.json`, contents, "application/json;charset=utf-8");
       close();
       notify("Файл проекта выгружен.");
     } else {
@@ -127,8 +90,7 @@ export const useProjectFiles = ({
     }
   };
 
-  const chooseImportFile = () => fileInput.current?.click();
   const exportCopy = () => exportData("json");
 
-  return { printImage, fileInput, importProject, exportData, chooseImportFile, exportCopy };
+  return { printImage, exportData, exportCopy };
 };

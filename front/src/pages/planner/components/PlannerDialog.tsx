@@ -1,5 +1,4 @@
-import { Button, Icon } from "../../../shared/components/index.ts";
-import { decimal } from "../../../shared/helpers/index.ts";
+import { Button } from "../../../shared/components/index.ts";
 import { usePlannerContext } from "../hooks/index.ts";
 import type { PlannerModal } from "../types/index.ts";
 import { ARHelp } from "./ARHelp.tsx";
@@ -24,11 +23,9 @@ const dialogTitles = {
   item: ["Редактировать мебель", "pencil"],
   procurement: ["Служебная закупка", "receipt"],
   checks: ["Проверка плана", "checkCircle"],
-  projects: ["Проект на устройстве", "folder"],
   privacy: ["Хранение и защита проекта", "shield"],
   "ar-scan": ["AR-обмер комнаты", "scan"],
   "ar-view": ["Просмотр мебели в AR", "cube"],
-  "new-project": ["Новый проект", "folder"],
   "replan-confirm": ["Подобрать варианты заново", "spark"]
 } as const satisfies Record<PlannerModal["name"], readonly [string, string]>;
 export const PlannerDialog = () => {
@@ -55,17 +52,10 @@ export const PlannerDialog = () => {
     privacyError,
     arSupport,
     arError,
-    createProject,
-    openProjects,
-    openPrivacy,
-    openNewProject,
     replan,
     backFromARHelp,
     launchSelectedAR,
-    dialogItem,
-    roomArea,
-    chooseImportFile,
-    exportCopy
+    dialogItem
   } = usePlannerContext();
   if (!modal) return null;
   const showContent = () => {
@@ -114,66 +104,6 @@ export const PlannerDialog = () => {
           />
         );
       }
-      case "projects":
-        return (
-          <>
-            <div className='notice wrap-anywhere'>
-              <Icon name='folder' />
-              {project.room.name} · {decimal(roomArea)} м² · {project.items.length} поз.
-            </div>
-            <div
-              className='project-actions project-actions-quiet'
-              role='group'
-              aria-label='Управление проектом'
-            >
-              <Button icon='plus' onClick={openNewProject}>
-                Новый проект
-              </Button>
-              <Button icon='shield' onClick={openPrivacy}>
-                Хранение и защита
-              </Button>
-            </div>
-            <div
-              className='mt-3 pt-3'
-              role='group'
-              aria-label='Файл проекта'
-            >
-              <div className='project-actions'>
-                <Button icon='download' onClick={exportCopy}>
-                  Скачать копию JSON
-                </Button>
-                <Button
-                  icon='upload'
-                  aria-describedby='project-import-note'
-                  onClick={chooseImportFile}
-                >
-                  Импортировать JSON
-                </Button>
-              </div>
-              <p id='project-import-note' className='mt-2 text-sm text-muted'>
-                Импорт заменит текущий проект. Скачайте копию, чтобы сохранить его.
-              </p>
-            </div>
-          </>
-        );
-      case "new-project":
-        return (
-          <>
-            <p className='support-text'>
-              Новый проект откроется поверх текущего. Сохраните JSON, чтобы позже вернуться к этому
-              плану.
-            </p>
-            <div className='form-actions'>
-              <Button icon='download' className='mr-auto' onClick={exportCopy}>
-                Скачать копию JSON
-              </Button>
-              <Button onClick={openProjects}>Отмена</Button>
-              <Button icon='plus' className='primary' onClick={createProject}>
-                Создать проект
-              </Button>
-            </div>
-          </>
-        );
       case "replan-confirm":
         return (
           <>

@@ -1,7 +1,8 @@
 import { catalogPhotoUrl, isFurnitureWish, isLayoutAdvice, isRecord, newId, safeUrl } from "../../../shared/helpers/index.ts";
 import { isRoomPhoto } from "../helpers/roomPhoto.ts";
-import { dimensions, maxOutlinePoints, normalize, validPolygon } from "../planning/index.ts";
+import { dimensions, maxOutlinePoints, maxRoomSide, normalize, placementMargin, validPolygon } from "../planning/index.ts";
 import type { Item, Project, ProjectWish } from "../types/index.ts";
+import { PROJECT_NAME_LIMIT } from "../types/index.ts";
 import { materials, modes, procurementFields, sourceLabel, types } from "./catalog.ts";
 
 const record = (value: unknown) => (isRecord(value) ? value : {});
@@ -112,12 +113,13 @@ export const validateImport = (input: unknown): Project => {
   const points = normalize(rawPoints),
     extent = dimensions(points);
   if (
-    extent.w > 35 ||
-    extent.d > 35 ||
+    extent.w > maxRoomSide ||
+    extent.d > maxRoomSide ||
     !validPolygon(points) ||
     new Set(items.map((item) => item.id)).size !== items.length
   )
     throw new Error("Это не похоже на файл проекта Метрики.");
+  const maxPosition = maxRoomSide + placementMargin;
   const layouts = Object.fromEntries(
     Object.keys(modes).map((mode) => [
       mode,
@@ -131,8 +133,8 @@ export const validateImport = (input: unknown): Project => {
               Object.fromEntries(
                 items.flatMap(({ id }) => {
                   const position = record(layout[id]);
-                  return numeric(position.x, -35, 35) &&
-                    numeric(position.y, -35, 35) &&
+                  return numeric(position.x, -maxRoomSide, maxPosition) &&
+                    numeric(position.y, -maxRoomSide, maxPosition) &&
                     numeric(position.r, 0, 360)
                     ? [[id, { x: position.x, y: position.y, r: position.r }]]
                     : [];
@@ -156,6 +158,9 @@ export const validateImport = (input: unknown): Project => {
   ]));
   return {
     version: 1,
+    projectName: typeof raw.projectName === "string"
+      ? raw.projectName.trim().slice(0, PROJECT_NAME_LIMIT) || undefined
+      : undefined,
     brief: readBrief(raw.brief),
     room: {
       name: room.name.trim().slice(0, 80) || "Комната",
@@ -181,7 +186,6 @@ export const validateImport = (input: unknown): Project => {
             numeric(o.offset, 0, 35) &&
             numeric(o.width, 0.01, 35)
         )
-        .slice(0, 40)
         .map((o) => ({
           id: newId(),
           wall: o.wall,

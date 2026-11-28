@@ -10,6 +10,8 @@ import type {
 } from "../types/index.ts";
 
 export const maxOutlinePoints = 64;
+export const maxRoomSide = 35;
+export const placementMargin = 2;
 
 export const variants = [
   { title: "Уютная гостиная", note: "Центр отдыха", style: "lounge" },

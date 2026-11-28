@@ -34,6 +34,26 @@ export const initialProject = (): Project => {
   };
 };
 
+export const demoProject = (): Project => {
+  const project = initialProject();
+  return {
+    ...project,
+    projectName: "Демо-проект",
+    budget: 80000,
+    budgetConfirmed: true,
+    items: legacyStarterItems(),
+    room: {
+      ...project.room,
+      source: "manual",
+      openings: [
+        { id: "window", type: "window", wall: 0, offset: 1.36, width: 2.42, hinge: "start" },
+        { id: "door", type: "door", wall: 2, offset: 0.23, width: 0.9, hinge: "start" },
+        { id: "socket", type: "socket", wall: 1, offset: 0.97, width: 0.08, hinge: "start" }
+      ]
+    }
+  };
+};
+
 export const visibleItems = (project: Pick<Project, "items" | "mode">) =>
   project.items.filter((item) => item.owned || item.mode === project.mode);
 export const planItems = (project: Pick<Project, "items" | "mode">) =>

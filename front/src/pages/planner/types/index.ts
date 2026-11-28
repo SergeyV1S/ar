@@ -55,8 +55,11 @@ export type Item = {
   illustration?: string;
   photo?: string;
 };
+export const PROJECT_NAME_LIMIT = 80;
+
 export type Project = {
   version: number;
+  projectName?: string;
   room: Room;
   budget?: number;
   budgetConfirmed?: boolean;
@@ -102,11 +105,9 @@ type DialogName =
   | "item"
   | "procurement"
   | "checks"
-  | "projects"
   | "privacy"
   | "ar-scan"
   | "ar-view"
-  | "new-project"
   | "replan-confirm";
 
 export type PlannerModal = { name: DialogName; id?: string | number };

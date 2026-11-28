@@ -5,7 +5,7 @@ import { Icon } from "@/shared/components/index.ts";
 import { PATHS } from "@/shared/constants/index.ts";
 import { decimal } from "@/shared/helpers/index.ts";
 
-import { Header, Locked, PlannerDialog, Privacy, XRControls } from "./components/index.ts";
+import { Locked, PlannerDialog, Privacy, XRControls } from "./components/index.ts";
 import { getItemPath } from "./helpers/index.ts";
 import { usePlannerContext, usePlannerLayout } from "./hooks/index.ts";
 import { checkLabel, modes, sourceLabel } from "./mock/index.ts";
@@ -16,14 +16,13 @@ export const PlannerLayout = () => {
   const {
     project,
     locked,
+    unreadable,
     status,
     selected,
     positions,
     inspection,
     bought,
     isProtected,
-    fileInput,
-    importProject,
     toast,
     xrMode,
     xrState,
@@ -41,18 +40,18 @@ export const PlannerLayout = () => {
     unlocking,
     roomArea
   } = usePlannerContext();
-  if (locked)
+  if (unreadable)
     return (
-      <Locked
-        unlock={unlock}
-        error={privacyError}
-        busy={unlocking}
-        cancel={canCancelProtection ? cancelPending : undefined}
-      />
+      <main className='shell py-8'>
+        <p className='form-error' role='alert'>
+          Не удалось прочитать проект.
+        </p>
+      </main>
     );
+  if (locked) return <Locked unlock={unlock} error={privacyError} busy={unlocking} />;
   if (pendingProtection)
     return (
-      <main className='w-[min(420px,_calc(100%_-_32px))] my-16.25 mx-auto panel locked-card'>
+      <main className='w-[min(420px,calc(100%-32px))] my-16.25 mx-auto panel locked-card'>
         <h1>Задайте пароль служебного проекта</h1>
         <Privacy isProtected={false} protect={protect} lock={lock} error={privacyError} />
         {canCancelProtection && (
@@ -64,14 +63,8 @@ export const PlannerLayout = () => {
     );
   return (
     <>
-      <a className='skip-link' href='#main-content'>
-        К содержанию
-      </a>
-      <Header />
       <main className='shell' id='main-content' ref={content} tabIndex={-1}>
-        <div role='status'>
-          {status.includes("ошибка") && <p className='form-error'>{status}</p>}
-        </div>
+        <div role='status'>{status && <p className='form-error'>{status}</p>}</div>
         <Outlet />
         <footer className='footer'>
           <span>
@@ -103,20 +96,19 @@ export const PlannerLayout = () => {
       </nav>
       <ScrollRestoration />
       <PlannerDialog />
-      <input
-        type='file'
-        ref={fileInput}
-        accept='.json,application/json'
-        onChange={importProject}
-        hidden
-      />
       {toast && !isPlannerPage && (
         <div role='status' className='toast'>
           <Icon name='info' />
           {toast}
         </div>
       )}
-      <XRControls mode={xrMode} state={xrState} items={xrItems} overlayRef={overlay} control={controlAR} />
+      <XRControls
+        mode={xrMode}
+        state={xrState}
+        items={xrItems}
+        overlayRef={overlay}
+        control={controlAR}
+      />
       {printImage && (
         <section id='print-view' aria-hidden='true'>
           <h1>{project.room.name} — план и смета</h1>

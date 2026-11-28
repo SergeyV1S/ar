@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 
+import { PATHS } from "@/shared/constants";
 import type { CatalogCity } from "@/shared/api/requests";
 import type { PlanAnalysis } from "@/shared/helpers";
 
 import { getReplacementCriteria, isLegacyRetailOffer } from "../helpers/catalogSelection.ts";
 import { applyVoicePatch, getARLayoutUpdate, getItemLayoutUpdate, getScanLayoutUpdate, makeProjectBrief, upsertItem } from "../helpers/index.ts";
-import type { readLocal } from "../mock/index.ts";
-import { initialProject, planItems, positionsFor, visibleItems } from "../mock/index.ts";
-import { area, clamp, dimensions, inspect, variants } from "../planning/index.ts";
+import { planItems, positionsFor, visibleItems } from "../mock/index.ts";
+import { area, clamp, dimensions, inspect, placementMargin, variants } from "../planning/index.ts";
 import { isCatalogCategory } from "../types/index.ts";
 import type {
   ARMode,
@@ -23,17 +23,23 @@ import type {
   ScanResult,
   VoicePatch
 } from "../types/index.ts";
+import type { ActiveProject } from "../workspace/index.ts";
+import { getProjectTitle } from "../workspace/index.ts";
 import { usePlannerAR } from "./usePlannerAR.ts";
 import { useLayoutIdeas } from "./useLayoutIdeas.ts";
 import { useProjectFiles } from "./useProjectFiles.ts";
 import { useProjectStorage } from "./useProjectStorage.ts";
 import { useRetailCatalog } from "./useRetailCatalog.ts";
 
-export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
+export const usePlannerPage = (
+  initial: ActiveProject,
+  openRoom: boolean,
+  rememberLockedProject: (active: ActiveProject) => void
+) => {
   const { pathname } = useLocation();
   const [dialog, setDialog] = useState<{ path: string; modal: PlannerModal | null }>({
     path: pathname,
-    modal: null
+    modal: openRoom && pathname === PATHS.planner ? { name: "room" } : null
   });
   if (dialog.path !== pathname) setDialog({ path: pathname, modal: null });
   const modal = dialog.modal;
@@ -54,11 +60,11 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     project,
     revision,
     locked,
+    unreadable,
     isProtected,
     privacyError,
     unlocking,
     status,
-    change,
     update,
     protect,
     lock,
@@ -66,11 +72,11 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     pendingProtection,
     canCancelProtection,
     cancelPending,
-    importPlain,
-    importEncrypted,
+    beforeLeaving,
+    rename,
     backup,
     resetPrivacyError
-  } = useProjectStorage(initial, close, notify);
+  } = useProjectStorage(initial, close, notify, rememberLockedProject);
   const { items, mode, room, layouts, variant, passage } = project;
   const allItems = useMemo(() => planItems({ items, mode }), [items, mode]);
   const queryItem = search.get("item");
@@ -137,7 +143,11 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
 
   const move = (id: string, pos: Position) => {
     const { w, d } = dimensions(project.room.points);
-    const limit = { ...pos, x: clamp(pos.x, -5, w + 2), y: clamp(pos.y, -5, d + 2) };
+    const limit = {
+      ...pos,
+      x: clamp(pos.x, -5, w + placementMargin),
+      y: clamp(pos.y, -5, d + placementMargin)
+    };
     update({
       layouts: {
         ...project.layouts,
@@ -267,8 +277,6 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
   };
 
   const openARHelp = (mode: ARMode) => setModal({ name: mode === "scan" ? "ar-scan" : "ar-view" });
-  const clearSelection = () => setSelected(null);
-
   const { arSupport, arError, xrMode, xrState, xrItems, overlay, launchAR, controlAR, resetARError } =
     usePlannerAR({
       project,
@@ -280,26 +288,21 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
       saveViewLayout: saveARViewLayout,
       notify
     });
-  const { printImage, fileInput, importProject, exportData, chooseImportFile, exportCopy } =
+  const { printImage, exportData, exportCopy } =
     useProjectFiles({
       project,
-      readOnly: Boolean(locked) || pendingProtection,
       allItems,
       bought,
       positions,
       inspection,
-      importPlain,
-      importEncrypted,
+      isProtected,
       backup,
-      clearSelection,
       close,
       notify
     });
 
   const openProcurement = () => action("procurement");
-  const openProjects = () => action("projects");
   const openPrivacy = () => action("privacy");
-  const openNewProject = () => action("new-project");
   const replan = () => action("replan");
   const backFromARHelp = () => {
     if (modal?.name === "ar-scan") action("outline");
@@ -317,11 +320,13 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     close();
     notify("Данные закупки сохранены.");
   };
-  const createProject = () => {
-    change(initialProject());
-    setSelected(null);
-    action("room");
-    notify("Новый проект создан.");
+  const canRemove = !locked && !pendingProtection;
+  const workspaceEditor = {
+    beforeLeaving,
+    canRemove,
+    details: canRemove && !unreadable
+      ? { title: getProjectTitle(project), rename, openPrivacy, exportCopy }
+      : undefined
   };
   return {
     project,
@@ -331,6 +336,7 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     replaceCatalogItem,
     confirmCatalogSearch,
     locked,
+    unreadable,
     pendingProtection,
     canCancelProtection,
     cancelPending,
@@ -352,7 +358,6 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     xrState,
     xrItems,
     overlay,
-    fileInput,
     allItems,
     bought,
     positions,
@@ -371,22 +376,16 @@ export const usePlannerPage = (initial: ReturnType<typeof readLocal>) => {
     protect,
     lock,
     unlock,
-    importProject,
     exportData,
     saveProcurement,
     controlAR,
-    createProject,
+    workspaceEditor,
     openProcurement,
-    openProjects,
-    openPrivacy,
-    openNewProject,
     replan,
     proposingLayouts,
     backFromARHelp,
     launchSelectedAR,
     dialogItem,
-    roomArea,
-    chooseImportFile,
-    exportCopy
+    roomArea
   };
 };

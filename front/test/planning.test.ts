@@ -8,7 +8,6 @@ import { createMesh } from "../src/pages/planner/ar/mesh.ts";
 import { createRenderer } from "../src/pages/planner/ar/renderer.ts";
 import { wallSegment, walls } from "../src/pages/planner/ar/scene.ts";
 import { makeCsv } from "../src/pages/planner/helpers/index.ts";
-import { plannerLoader } from "../src/pages/planner/loader.ts";
 import {
   newProtection,
   parseVoice,
@@ -30,6 +29,15 @@ import {
   validPolygon
 } from "../src/pages/planner/planning/index.ts";
 import type { Point } from "../src/pages/planner/types/index.ts";
+import { readProjectData } from "../src/pages/planner/workspace/index.ts";
+
+test("project names survive a JSON copy independently of the room name", async () => {
+  const project = { ...exampleProject(), projectName: "Ремонт квартиры" };
+  const copy = validateImport(JSON.parse(await serializeProject(project, null)));
+  assert.equal(copy.projectName, "Ремонт квартиры");
+  assert.equal(copy.room.name, project.room.name);
+  assert.equal(validateImport(exampleProject()).projectName, undefined);
+});
 
 test("the example has distinct valid plans and an 80 cm route", () => {
   const project = exampleProject();
@@ -158,40 +166,35 @@ test("office export requires procurement information and supplier details", () =
   assert.deepEqual(procurementMissing(project), []);
 });
 
-test("the planner loader reads existing browser projects and reports damaged data", (t) => {
-  const key = "metrika-project-v1";
-  const property = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  t.after(() => {
-    if (property) Object.defineProperty(globalThis, "localStorage", property);
-    else Reflect.deleteProperty(globalThis, "localStorage");
-  });
-
+test("the workspace reads existing browser projects and reports damaged data", () => {
   const project = exampleProject();
   project.room.name = "Сохранённая гостиная";
-  let stored = JSON.stringify(project);
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (name: string) => {
-        assert.equal(name, key);
-        return stored;
-      }
-    }
-  });
 
-  const ready = plannerLoader();
+  const ready = readProjectData(JSON.stringify(project));
   assert.equal(ready.kind, "ready");
   assert.equal(ready.project.room.name, project.room.name);
 
-  stored = JSON.stringify({ encrypted: true, salt: "salt", iv: "iv", body: "body" });
-  const locked = plannerLoader();
+  const locked = readProjectData(JSON.stringify({ encrypted: true, salt: "salt", iv: "iv", body: "body" }));
   assert.equal(locked.kind, "locked");
   assert.equal(locked.record.body, "body");
 
-  stored = "false";
-  const invalid = plannerLoader();
+  const invalid = readProjectData("false");
   assert.equal(invalid.kind, "unreadable");
-  assert.equal(invalid.project.room.name, exampleProject().room.name);
+});
+
+test("reopening a project keeps saved openings and furniture moved beyond the wall", () => {
+  const project = exampleProject();
+  const position = { x: 36, y: 1, r: 0 };
+  project.room.points = rect(35, 4);
+  project.room.openings = Array.from({ length: 41 }, (_, index) => ({
+    id: `socket-${index}`, type: "socket", wall: 0, offset: index / 2, width: 0.08, hinge: "start"
+  }));
+  project.layouts = { retail: { 0: { sofa: position } } };
+
+  const saved = readProjectData(JSON.stringify(project));
+  assert.equal(saved.kind, "ready");
+  assert.deepEqual(saved.project.layouts.retail[0].sofa, position);
+  assert.equal(saved.project.room.openings.length, 41);
 });
 
 test("audit room keeps a passable layout and identifies the blocking table when moved", () => {

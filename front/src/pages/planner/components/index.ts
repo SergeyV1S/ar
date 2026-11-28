@@ -6,6 +6,7 @@ export { PlannerDialog } from "./PlannerDialog.tsx";
 export { ProjectHeader } from "./ProjectHeader.tsx";
 export { Thumbnail } from "./Thumbnail.tsx";
 export { XRControls } from "./XRControls.tsx";
+export { WorkspaceMenu } from "./WorkspaceMenu.tsx";
 export type { CheckReportProps } from "./CheckReport.tsx";
 export type { DialogProps } from "./Dialog.tsx";
 export type { ImagePickerProps } from "./ImagePicker.tsx";

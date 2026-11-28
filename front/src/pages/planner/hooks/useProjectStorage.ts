@@ -1,180 +1,185 @@
-import type { SetStateAction } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import {
-  initialProject,
-  needsProtection,
-  newProtection,
-  readLocal,
-  serializeProject,
-  unlockLocal,
-  writeLocal
-} from "../mock/index.ts";
+import { initialProject, needsProtection, newProtection, serializeProject, unlockLocal } from "../mock/index.ts";
 import type { EncryptedRecord, Project, Protection } from "../types/index.ts";
+import { getSavedProject, PROJECT_CHANGED, saveProject } from "../workspace/index.ts";
+import type { ActiveProject } from "../workspace/index.ts";
 
 export const useProjectStorage = (
-  initial: ReturnType<typeof readLocal>,
+  initial: ActiveProject,
   close: () => void,
-  notify: (message: string) => void
+  notify: (message: string) => void,
+  rememberLockedProject: (active: ActiveProject) => void
 ) => {
-  const [project, setProject] = useState<Project>(() =>
-    initial.kind === "locked" ? initialProject() : initial.project
-  );
+  const [project, setProject] = useState(() => initial.saved.kind === "ready" ? initial.saved.project : initialProject());
   const [revision, setRevision] = useState(0);
-  const [locked, setLocked] = useState(initial.kind === "locked" ? initial.record : null);
-  const [pending, setPending] = useState<Project | null>(() =>
-    initial.kind === "ready" && needsProtection(initial.project) ? initial.project : null
+  const [locked, setLocked] = useState<EncryptedRecord | null>(
+    initial.saved.kind === "locked" ? initial.saved.record : null
   );
-  const [importRecord, setImportRecord] = useState<EncryptedRecord | null>(null);
-  const [isProtected, setIsProtected] = useState(false);
+  const [pending, setPending] = useState<Project | null>(() =>
+    initial.saved.kind === "ready" && !initial.protection && needsProtection(initial.saved.project)
+      ? initial.saved.project
+      : null
+  );
+  const [isProtected, setIsProtected] = useState(Boolean(initial.protection));
   const [privacyError, setPrivacyError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
-  const [status, setStatus] = useState(
-    initial.kind === "unreadable" ? "ошибка чтения" : "Локальный проект"
-  );
+  const [status, setStatus] = useState("");
 
   const writes = useRef(Promise.resolve());
   const latestProject = useRef(project);
-  // Queued saves read the key in effect when each write starts.
-  const activeProtection = useRef<Protection | null>(null);
-  const updateMade = useRef(false);
-  const protecting = useRef(false);
-  const change = useCallback((updater: SetStateAction<Project>) => {
-    updateMade.current = true;
-    setProject(updater);
-    if (typeof updater !== "function") setRevision((current) => current + 1);
+  const protection = useRef<Protection | null>(initial.protection ?? null);
+  const savedRevision = useRef(initial.revision);
+  const exclusive = useRef(false);
+  const disposed = useRef(false);
+  // An operation may finish while the previous editor is being unmounted.
+  useEffect(() => {
+    disposed.current = false;
+    return () => { disposed.current = true; };
   }, []);
-  const importPlain = (next: Project) => {
-    if (needsProtection(next)) {
+
+  const replaceProject = (next: Project) => {
+    latestProject.current = next;
+    setProject(next);
+  };
+
+  const persist = (next: Project, key: Protection | null) => {
+    const write = writes.current.catch(() => {}).then(async () => {
+      savedRevision.current = await saveProject(initial.id, savedRevision.current, next, key);
+    });
+    writes.current = write;
+    return write;
+  };
+
+  const persistBeforeApplying = async (next: Project, key: Protection | null) => {
+    const previous = writes.current;
+    try {
+      await persist(next, key);
+    } catch (error) {
+      writes.current = previous;
+      throw error;
+    }
+  };
+
+  const showSaveError = (error: unknown) => {
+    const conflict = error instanceof Error && error.message === PROJECT_CHANGED;
+    const detail = conflict ? ` ${error.message}` : "";
+    setStatus(`Ошибка сохранения.${detail}`);
+    notify("Не удалось сохранить проект. Скачайте копию JSON, чтобы сохранить изменения.");
+  };
+
+  const update = (patch: Partial<Project>) => {
+    if (exclusive.current || disposed.current || locked || pending) return;
+    const next = { ...latestProject.current, ...patch };
+    if (!protection.current && needsProtection(next)) {
       setPrivacyError("");
       setPending(next);
       return;
     }
-    change(next);
+    replaceProject(next);
+    const write = persist(next, protection.current);
+    write.then(
+      () => {
+        if (!disposed.current && writes.current === write) setStatus("");
+      },
+      (error: unknown) => {
+        if (!disposed.current && writes.current === write) showSaveError(error);
+      }
+    );
   };
-  const update = (patch: Partial<Project>) => {
-    if (patch.mode === "office" && !activeProtection.current) {
-      importPlain({ ...project, ...patch });
-      return;
+
+  const runExclusive = async <T>(operation: () => Promise<T>) => {
+    if (exclusive.current || disposed.current) throw new Error("Дождитесь окончания текущей операции.");
+    exclusive.current = true;
+    try {
+      return await operation();
+    } finally {
+      exclusive.current = false;
     }
-    change((current) => ({ ...current, ...patch }));
   };
-  const backup = () => serializeProject(project, activeProtection.current);
-  const importEncrypted = (record: EncryptedRecord) => {
-    setPrivacyError("");
-    setImportRecord(record);
-  };
+
+  const beforeLeaving = (operation: (revision: number) => Promise<void>) =>
+    runExclusive(async () => {
+      try {
+        await writes.current.catch(() => persist(latestProject.current, protection.current));
+        setStatus("");
+      } catch {
+        throw new Error("Не удалось сохранить текущий проект. Скачайте копию JSON перед переключением.");
+      }
+      await operation(savedRevision.current);
+    });
+
+  const rename = (name: string) => runExclusive(async () => {
+    const next = { ...latestProject.current, projectName: name };
+    await persistBeforeApplying(next, protection.current);
+    replaceProject(next);
+    setStatus("");
+  });
+
+  const backup = () => serializeProject(latestProject.current, protection.current);
+
   const cancelPending = () => {
-    if (protecting.current || unlocking) return;
-    setImportRecord(null);
+    if (exclusive.current) return;
     setPending(null);
     setPrivacyError("");
   };
 
-  useEffect(() => {
-    latestProject.current = project;
-    if (locked || !updateMade.current) return;
-    const promise = writes.current
-      .catch(() => {})
-      .then(() => writeLocal(project, activeProtection.current));
-    writes.current = promise;
-    let active = true;
-    promise.then(
-      () => {
-        if (active)
-          setStatus(activeProtection.current ? "Защищённый проект" : "Сохранено локально");
-      },
-      () => {
-        if (active) {
-          setStatus("ошибка сохранения");
-          notify("Браузер не сохранил проект. Выгрузите резервную копию через экспорт.");
-        }
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [project, locked, notify]);
-
   const protect = async (password: string) => {
-    if (protecting.current) return;
-    if (!globalThis.crypto?.subtle) {
-      setPrivacyError("Для локального шифрования откройте сайт по HTTPS или с localhost.");
-      return;
-    }
-    protecting.current = true;
+    if (exclusive.current) return;
+    setPrivacyError("");
     try {
-      const key = await newProtection(password);
-      const saved = writes.current
-        .catch(() => {})
-        .then(async () => {
-          await writeLocal(pending ?? latestProject.current, key);
-          activeProtection.current = key;
-        });
-      writes.current = saved;
-      await saved;
-      if (pending) {
-        updateMade.current = false;
-        setProject(pending);
-        setRevision((current) => current + 1);
+      await runExclusive(async () => {
+        const key = await newProtection(password);
+        const next = pending ?? latestProject.current;
+        await persistBeforeApplying(next, key);
+        protection.current = key;
+        replaceProject(next);
+        if (pending) setRevision((current) => current + 1);
         setPending(null);
-      }
-      setIsProtected(true);
-      setStatus("Защищённый проект");
-      close();
-      notify("Локальная копия зашифрована.");
+        setIsProtected(true);
+        setStatus("");
+        close();
+        notify("Локальная копия зашифрована.");
+      });
     } catch {
-      setPrivacyError(
-        "Не удалось сохранить защищённую копию. Проверьте настройки хранилища браузера."
-      );
-    } finally {
-      protecting.current = false;
+      setPrivacyError("Не удалось зашифровать проект. Проверьте хранилище и откройте приложение по HTTPS.");
     }
   };
 
   const lock = async () => {
+    if (exclusive.current) return;
     try {
-      await writes.current;
-      const saved = readLocal();
-      if (saved.kind !== "locked") throw new Error();
-      updateMade.current = false;
-      setLocked(saved.record);
-      activeProtection.current = null;
-      setIsProtected(false);
-      setProject(initialProject());
-      setRevision((current) => current + 1);
-      close();
+      await runExclusive(async () => {
+        await writes.current;
+        const saved = await getSavedProject(initial.id);
+        if (saved.saved.kind !== "locked") throw new Error();
+        savedRevision.current = saved.revision;
+        setLocked(saved.saved.record);
+        protection.current = null;
+        setIsProtected(false);
+        replaceProject(initialProject());
+        rememberLockedProject(saved);
+        setRevision((current) => current + 1);
+        close();
+      });
     } catch {
       setPrivacyError("Не удалось проверить сохранённую копию. Проект остался открытым.");
     }
   };
 
   const unlock = async (password: FormDataEntryValue | null) => {
-    const record = importRecord ?? locked;
-    if (!record) return;
-    if (unlocking) return;
+    if (!locked || exclusive.current) return;
     setUnlocking(true);
     setPrivacyError("");
     try {
-      const result = await unlockLocal(record, String(password));
-      if (importRecord) {
-        await writes.current.catch(() => {});
-        try {
-          await writeLocal(result.project, result.protection);
-        } catch {
-          setPrivacyError("Не удалось сохранить импортированную копию.");
-          return;
-        }
-        setImportRecord(null);
-        close();
-      }
-      updateMade.current = false;
-      setProject(result.project);
-      setRevision((current) => current + 1);
-      activeProtection.current = result.protection;
-      setIsProtected(true);
-      setLocked(null);
-      setStatus("Защищённый проект");
+      await runExclusive(async () => {
+        const result = await unlockLocal(locked, String(password));
+        protection.current = result.protection;
+        replaceProject(result.project);
+        setRevision((current) => current + 1);
+        setIsProtected(true);
+        setLocked(null);
+      });
     } catch {
       setPrivacyError("Пароль не подошёл или сохранённый проект повреждён.");
     } finally {
@@ -187,18 +192,18 @@ export const useProjectStorage = (
   return {
     project,
     revision,
-    locked: importRecord ?? locked,
+    locked,
+    unreadable: initial.saved.kind === "unreadable",
     pendingProtection: Boolean(pending),
-    canCancelProtection: Boolean(importRecord || (pending && pending !== project)),
+    canCancelProtection: Boolean(pending && pending !== project),
     cancelPending,
-    importPlain,
-    importEncrypted,
+    beforeLeaving,
+    rename,
     backup,
     isProtected,
     privacyError,
     unlocking,
     status,
-    change,
     update,
     protect,
     lock,
