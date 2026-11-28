@@ -17,4 +17,5 @@ export { usePlannerContext } from "./usePlannerContext.ts";
 export { useLayoutThumbnail } from "./useLayoutThumbnail.ts";
 export { useWorkspace } from "./useWorkspace.ts";
 export { useWorkspaceMenu } from "./useWorkspaceMenu.ts";
+export { useStickyState } from "./useStickyState.ts";
 export type { WorkspaceEditor } from "./useWorkspaceMenu.ts";

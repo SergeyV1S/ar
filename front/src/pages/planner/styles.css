@@ -1014,40 +1014,74 @@
   }
 
   .planner-steps {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    margin-bottom: 16px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--planner-paper);
+    display: flex;
+    gap: 2px;
+    margin-bottom: 20px;
+    padding: 8px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: none;
+    transition:
+      background 0.2s ease,
+      border-radius 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .planner-steps.sticky-active {
+    background: var(--planner-card);
+    border-radius: 8px;
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.08),
+      0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   .planner-step {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex: 1;
     min-height: 46px;
     padding: 4px 12px;
-    border-radius: 8px;
+    border-radius: 10px;
     color: var(--planner-muted);
     background: transparent;
     text-align: start;
     font-size: 0.88rem;
     font-weight: 800;
+    transition:
+      color 0.15s ease,
+      background 0.15s ease;
   }
 
   .planner-step span {
-    background: var(--planner-board);
     display: grid;
     place-items: center;
     width: 24px;
     height: 24px;
     flex: none;
     border-radius: 50%;
+    font-weight: 800;
+    background: var(--planner-edge);
+    color: var(--planner-muted);
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
   }
 
-  .planner-step:is(:hover, [aria-current="step"]) {
+  .planner-step:hover {
+    color: var(--planner-ink);
+    background: color-mix(in srgb, var(--planner-tint) 50%, transparent);
+  }
+
+  .planner-step:hover span {
+    background: color-mix(in srgb, var(--planner-accent) 20%, var(--planner-edge));
+  }
+
+  .planner-step[aria-current="step"] {
     background: var(--planner-tint);
     color: var(--planner-accent);
   }
@@ -1055,6 +1089,11 @@
   .planner-step[aria-current="step"] span {
     background: var(--planner-accent);
     color: var(--planner-card);
+  }
+
+  .planner-steps.sticky-active .planner-step[aria-current="step"] {
+    background: color-mix(in srgb, var(--planner-accent) 10%, var(--planner-paper));
+    box-shadow: inset 0 0 0 1px var(--planner-edge);
   }
 
   .planner-flow .panel {
@@ -1539,13 +1578,22 @@
     }
 
     .planner-steps {
-      margin-bottom: 12px;
+      gap: 1px;
+      margin-bottom: 10px;
+      padding: 2px;
+    }
+
+    .planner-steps.sticky-active {
+      padding: 8px 12px;
+      border-radius: 10px;
     }
 
     .planner-step {
-      gap: 4px;
-      padding-inline: 4px;
-      font-size: 0.8rem;
+      gap: 6px;
+      padding-inline: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      min-height: 40px;
     }
 
     .planner-step span {
@@ -1710,12 +1758,13 @@
       line-height: 1.45;
     }
     .planner-steps {
-      grid-template-columns: auto auto auto auto;
       gap: 1px;
+      border-radius: 10px;
     }
     .planner-step {
-      padding-inline: 2px;
+      padding-inline: 8px;
       font-size: 0.78rem;
+      font-weight: 700;
     }
   }
 }

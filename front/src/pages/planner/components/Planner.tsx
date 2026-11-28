@@ -1,11 +1,15 @@
 import { Button, Icon, IconButton } from "@/shared/components/index.ts";
 import { decimal } from "@/shared/helpers/index.ts";
+import { useRef } from "react";
 
 import { PLANNER_STEP, ROOM_FORM_ID } from "../helpers/index.ts";
-import { usePlanner, usePlannerSteps } from "../hooks/index.ts";
+import { usePlanner, usePlannerSteps, useStickyState } from "../hooks/index.ts";
 import { PlanSelection, PlanSidebar } from "./PlanSidebar.tsx";
 
 export const Planner = () => {
+  const navRef = useRef<HTMLElement>(null);
+  useStickyState(navRef);
+  
   const workflow = usePlannerSteps();
   const planner = usePlanner(workflow.step === PLANNER_STEP.layout);
   const {
@@ -31,7 +35,7 @@ export const Planner = () => {
 
   return (
     <>
-      <nav className='planner-steps' aria-label='Шаги планирования'>
+      <nav className='planner-steps' ref={navRef} aria-label='Шаги планирования'>
         {workflow.stepOptions.map(({ id, title, number, selectStep, submitRoom }) => (
           <button
             key={id}
