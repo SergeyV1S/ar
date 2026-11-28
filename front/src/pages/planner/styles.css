@@ -486,7 +486,7 @@
     @apply grid gap-2 py-2.25 px-0;
   }
   .check-list > div {
-    @apply flex items-start gap-2 text-[13px] text-[#447257] font-[760];
+    @apply flex items-start gap-2 text-sm text-[#447257] font-[760];
   }
   .check-list > div.warning-text {
     @apply text-red;
@@ -714,7 +714,7 @@
   }
 
   .skip-link {
-    @apply absolute z-10 top-2 left-3 -translate-y-[160%] bg-white rounded-lg px-3 py-2;
+    @apply absolute z-10 top-2 left-3 translate-y-[-160%] bg-white rounded-lg px-3 py-2;
   }
   .skip-link:focus-visible {
     @apply translate-y-0;
@@ -1187,6 +1187,17 @@
 
   .planner-step-actions {
     margin-block-start: 14px;
+    flex-wrap: wrap;
+  }
+
+  .planner-step-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .planner-step-actions .btn.ai-suggest {
+    flex-basis: 100%;
+    margin-bottom: 8px;
   }
 
   .planner-step-actions + .btn {
@@ -1226,6 +1237,18 @@
 
   .planner-flow :is(.btn, .icon-btn, .planner-step, .variant) {
     touch-action: manipulation;
+  }
+
+  :is(.planner-flow, body:has(.planner-flow) dialog) .btn.ai-suggest {
+    border: 1.5px dashed var(--planner-accent);
+    background: transparent;
+  }
+
+  :is(.planner-flow, body:has(.planner-flow) dialog)
+    .btn.ai-suggest:is(:hover, :active):not(:disabled) {
+    background: transparent;
+    border-color: var(--planner-accent-hover);
+    color: var(--planner-accent-hover);
   }
 
   :is(.planner-flow, body:has(.planner-flow) dialog) .field {
@@ -1609,6 +1632,10 @@
     background: transparent;
     color: var(--planner-accent);
     font-size: 0.78rem;
+  }
+  .planner-flow .guided-measure-options .btn.ar-soft {
+    background: #f2ecff;
+    color: #5e32ca;
   }
   .guided-measure-options .btn svg {
     width: 23px;

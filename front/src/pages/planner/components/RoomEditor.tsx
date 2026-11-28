@@ -32,7 +32,7 @@ export const RoomEditor = (props: RoomEditorProps) => {
   } = useRoomEditor(props);
   const measureButtons = (
     <div className='inline-actions'>
-      <Button icon='scan' className={guided ? undefined : "ar-soft"} onClick={scanRoom}>
+      <Button icon='scan' className='ar-soft' onClick={scanRoom}>
         AR-обмер
       </Button>
       {guided && (
@@ -68,71 +68,77 @@ export const RoomEditor = (props: RoomEditorProps) => {
             open={project.room.openings.every((saved) => saved.id !== opening.id) || undefined}
             onInvalid={revealOpeningFields}
           >
-            <summary><Icon name={opening.type} /><strong>{featureTypes[opening.type]} {index + 1}</strong>
-              <small>Стена {opening.wall + 1}</small><Icon name='down' size={16} /></summary>
+            <summary>
+              <Icon name={opening.type} />
+              <strong>
+                {featureTypes[opening.type]} {index + 1}
+              </strong>
+              <small>Стена {opening.wall + 1}</small>
+              <Icon name='down' size={16} />
+            </summary>
             <fieldset className='opening'>
-            <legend className='sr-only'>
-              {featureTypes[opening.type]} {index + 1}
-            </legend>
-            <IconButton
-              icon='trash'
-              label={`Удалить проём ${index + 1}`}
-              className='remove-opening'
-              onClick={remove}
-            />
-            <div className='form-grid'>
-              <Field label='Тип'>
-                <Select value={opening.type} onChange={changeType}>
-                  {Object.entries(featureTypes).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label='Стена'>
-                <Select value={opening.wall} onChange={changeWall}>
-                  {project.room.points.map((_, i) => (
-                    <option key={i} value={i}>
-                      Стена {i + 1}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label='От начала стены, м'>
-                <input
-                  type='number'
-                  min='0'
-                  max='35'
-                  step='.01'
-                  value={opening.offset}
-                  onChange={changeOffset}
-                  required
-                />
-              </Field>
-              {opening.type !== "socket" && (
-                <Field label='Ширина проёма, м'>
+              <legend className='sr-only'>
+                {featureTypes[opening.type]} {index + 1}
+              </legend>
+              <IconButton
+                icon='trash'
+                label={`Удалить проём ${index + 1}`}
+                className='remove-opening'
+                onClick={remove}
+              />
+              <div className='form-grid'>
+                <Field label='Тип'>
+                  <Select value={opening.type} onChange={changeType}>
+                    {Object.entries(featureTypes).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label='Стена'>
+                  <Select value={opening.wall} onChange={changeWall}>
+                    {project.room.points.map((_, i) => (
+                      <option key={i} value={i}>
+                        Стена {i + 1}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label='От начала стены, м'>
                   <input
                     type='number'
-                    min='.2'
-                    max='10'
-                    step='.001'
-                    value={opening.width}
-                    onChange={changeWidth}
+                    min='0'
+                    max='35'
+                    step='.01'
+                    value={opening.offset}
+                    onChange={changeOffset}
                     required
                   />
                 </Field>
-              )}
-              {opening.type === "door" && (
-                <Field label='Петли относительно стены'>
-                  <Select value={opening.hinge} onChange={changeHinge}>
-                    <option value='start'>Со стороны начала проёма</option>
-                    <option value='end'>Со стороны конца проёма</option>
-                  </Select>
-                </Field>
-              )}
-            </div>
-          </fieldset>
+                {opening.type !== "socket" && (
+                  <Field label='Ширина проёма, м'>
+                    <input
+                      type='number'
+                      min='.2'
+                      max='10'
+                      step='.001'
+                      value={opening.width}
+                      onChange={changeWidth}
+                      required
+                    />
+                  </Field>
+                )}
+                {opening.type === "door" && (
+                  <Field label='Петли относительно стены'>
+                    <Select value={opening.hinge} onChange={changeHinge}>
+                      <option value='start'>Со стороны начала проёма</option>
+                      <option value='end'>Со стороны конца проёма</option>
+                    </Select>
+                  </Field>
+                )}
+              </div>
+            </fieldset>
           </details>
         )
       )}

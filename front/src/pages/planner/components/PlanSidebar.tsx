@@ -48,9 +48,11 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
           <h2 id='planner-step-title' ref={heading} tabIndex={-1}>
             Мебель на плане
           </h2>
-          <p className='planner-step-intro'>Добавьте имеющуюся мебель и перетащите её на нужное место на плане.</p>
+          <p className='planner-step-intro'>
+            Добавьте имеющуюся мебель и перетащите её на нужное место на плане.
+          </p>
           <div className='editor-links'>
-            <Button icon='plus' onClick={addOwned}>
+            <Button icon='plus' className='w-full' onClick={addOwned}>
               Добавить свою мебель
             </Button>
           </div>
@@ -86,15 +88,16 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
       )}
       {step === PLANNER_STEP.wishes && (
         <>
-          <h2 id='planner-step-title' ref={heading} tabIndex={-1}>Подбор мебели</h2>
+          <h2 id='planner-step-title' ref={heading} tabIndex={-1}>
+            Подбор мебели
+          </h2>
           <p className='planner-step-intro'>
             Опишите голосом или текстом, какую мебель добавить, заменить или переставить.
           </p>
           <div className='editor-links'>
-            <Button icon='mic' className='primary' onClick={openWishes}>
+            <Button icon='mic' className='primary w-full' onClick={openWishes}>
               {project.brief ? "Изменить пожелания" : "Ввести пожелания"}
             </Button>
-
           </div>
           {project.brief && (
             <>
@@ -105,7 +108,10 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
                     <Link className='plan-item' to={getWishPath(PATHS.catalog, wish.id)}>
                       <span className='min-w-0'>
                         <strong>{wish.name}</strong>
-                        <small>{wish.material ? `${wish.material} · ` : ""}{wish.quantity} шт.</small>
+                        <small>
+                          {wish.material ? `${wish.material} · ` : ""}
+                          {wish.quantity} шт.
+                        </small>
                       </span>
                       <small>{`Выбрано ${getWishPurchases(project, wish).length} из ${wish.quantity}`}</small>
                     </Link>
@@ -114,7 +120,6 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
               </ul>
             </>
           )}
-
         </>
       )}
       {step === PLANNER_STEP.layout && (
@@ -125,9 +130,6 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
           <p className='planner-step-intro'>
             Подберите расстановки по размерам комнаты, мебели и пожеланиям.
           </p>
-          <Button icon='spark' onClick={replan} disabled={proposingLayouts || !items.length}>
-            {proposingLayouts ? "Подбираем расстановки…" : "Подобрать расстановки с ИИ"}
-          </Button>
           <div className='variant-list' role='group' aria-label='Выбор расстановки'>
             {variantOptions.map(({ title, note, index, chooseVariant, check }) => (
               <button
@@ -148,6 +150,14 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
             ))}
           </div>
           <div className='editor-links planner-step-actions'>
+            <Button
+              icon='spark'
+              onClick={replan}
+              disabled={proposingLayouts || !items.length}
+              className='ai-suggest w-full'
+            >
+              {proposingLayouts ? "Подбираем расстановки…" : "Подобрать расстановки с ИИ"}
+            </Button>
             <Button icon='checkCircle' onClick={openChecks}>
               Проверить план
             </Button>
@@ -210,7 +220,9 @@ export const PlanSelection = ({
           Подобрать замену
         </Link>
       </div>
-      {!position && <p role='status'>Коснитесь нужного места на 2D-плане, чтобы разместить предмет.</p>}
+      {!position && (
+        <p role='status'>Коснитесь нужного места на 2D-плане, чтобы разместить предмет.</p>
+      )}
       {position && <AngleInput value={position.r} onChange={changeItemAngle} />}
       {position && (
         <div className='move-tools' role='group' aria-label='Переместить предмет на 3 сантиметра'>

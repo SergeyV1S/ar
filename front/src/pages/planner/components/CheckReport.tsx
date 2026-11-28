@@ -1,6 +1,5 @@
 import { Button, Icon } from "../../../shared/components/index.ts";
 import { useCheckReport } from "../hooks/index.ts";
-import { variants } from "../planning/index.ts";
 import type { Action, Inspection, Project } from "../types/index.ts";
 
 export type CheckReportProps = {
@@ -10,7 +9,7 @@ export type CheckReportProps = {
 };
 
 export const CheckReport = (props: CheckReportProps) => {
-  const { project, inspection } = props;
+  const { inspection } = props;
   const { editRoom, passageMessage } = useCheckReport(props);
   return (
     <>
@@ -28,16 +27,12 @@ export const CheckReport = (props: CheckReportProps) => {
         {inspection.warnings.length === 0 && (
           <div>
             <Icon name='checkCircle' />
-            Пересечений мебели, стен и зон открывания нет.
+            Пересечений мебели, стен и зон открывания нет
           </div>
         )}
       </div>
-      <p className='support-text'>
-        Вариант «{variants[project.variant].title}». Проверка основана на размерах и проёмах в
-        проекте.
-      </p>
-      <div className='form-actions'>
-        <Button icon='pencil' onClick={editRoom}>
+      <div className='py-4'>
+        <Button icon='pencil' className='w-full' onClick={editRoom}>
           Настроить комнату
         </Button>
       </div>

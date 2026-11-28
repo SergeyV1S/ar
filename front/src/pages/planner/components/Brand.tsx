@@ -7,10 +7,7 @@ export const Brand = ({ link = true }: { link?: boolean }) => {
   const wordmark = (
     <>
       <span className='brand-mark'>
-        <Icon name='brand' size={23} />
-      </span>
-      <span>
-        метрика<span className='text-purple'>.</span>
+        <Icon name='brand' size={24} />
       </span>
     </>
   );

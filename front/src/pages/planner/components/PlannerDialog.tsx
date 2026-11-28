@@ -67,9 +67,21 @@ export const PlannerDialog = () => {
       case "voice":
         return <Voice project={project} apply={acceptVoice} />;
       case "wishes":
-        return <Voice project={project} apply={acceptVoice} wishes={{ items: allItems, positions, save: acceptWishes }} />;
+        return (
+          <Voice
+            project={project}
+            apply={acceptVoice}
+            wishes={{ items: allItems, positions, save: acceptWishes }}
+          />
+        );
       case "catalog-search":
-        return <CatalogSearchForm initial={catalogDraft} projectMaterial={project.material} start={confirmCatalogSearch} />;
+        return (
+          <CatalogSearchForm
+            initial={catalogDraft}
+            projectMaterial={project.material}
+            start={confirmCatalogSearch}
+          />
+        );
       case "add-owned":
       case "add-buy":
       case "item":

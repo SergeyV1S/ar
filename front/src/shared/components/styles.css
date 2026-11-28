@@ -30,7 +30,27 @@
     @apply bg-purple-dark text-white;
   }
   .btn.ar-soft {
-    @apply bg-purple-soft text-purple-dark;
+    @apply text-purple-dark bg-purple-soft;
+    box-shadow: 
+      0 0 0 2px rgba(114, 67, 232, 0.3),
+      0 0 8px 2px rgba(114, 67, 232, 0.15);
+    animation: ar-pulse 2.6s ease-in-out infinite;
+  }
+  .btn.ar-soft:is(:hover, :active):not(:disabled) {
+    @apply text-purple-dark bg-purple-soft;
+    animation: ar-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes ar-pulse {
+    0%, 100% {
+      box-shadow: 
+        0 0 0 2px rgba(114, 67, 232, 0.2),
+        0 0 8px 2px rgba(114, 67, 232, 0.08);
+    }
+    50% {
+      box-shadow: 
+        0 0 0 4px rgba(114, 67, 232, 0.4),
+        0 0 16px 4px rgba(114, 67, 232, 0.2);
+    }
   }
   .btn.square {
     @apply w-10 p-0 text-[#726482];
