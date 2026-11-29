@@ -114,6 +114,11 @@ export const usePlannerAR = ({
   };
 
   const controlAR = (method: keyof ARController, value?: string) => {
+    if (method === "exit" && !controller.current && pending.current) {
+      pending.current.abort();
+      setXrMode(null);
+      return;
+    }
     void Promise.resolve()
       .then(() => controller.current?.[method](value))
       .catch(() => notify("Не удалось выполнить действие в AR."));

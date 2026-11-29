@@ -134,6 +134,8 @@ export type XRState = {
   rotation?: number;
   snap?: boolean;
   arranging?: boolean;
+  movingPlan?: boolean;
+  movingItem?: boolean;
   finding?: boolean;
   traceStep?: number;
   canUndo?: boolean;

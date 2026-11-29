@@ -26,19 +26,17 @@ export const getOpeningWidth = (
 
 export const getARCollectLabel = (
   mode: ARMode | null,
-  { positioned, count, kind, closing, arranging, itemId, placedIds, traceStep }: XRState
+  { count, kind, closing, movingPlan, movingItem, itemId, placedIds, traceStep }: XRState
 ) => {
+  if (movingPlan) return "Перенести план сюда";
+  if (movingItem) return itemId && placedIds?.includes(itemId) ? "Переместить сюда" : "Поставить сюда";
   if (mode === "scan") {
     if (traceStep !== undefined) return traceLabels[traceStep];
-    if (arranging) {
-      return itemId && placedIds?.includes(itemId) ? "Переместить сюда" : "Поставить сюда";
-    }
     if (closing) return "Замкнуть контур";
     if (kind === "socket") return "Отметить розетку";
     if (kind === "door" || kind === "window") return "Отметить край";
     return count ? "Закрепить стену" : "Отметить первый угол";
   }
-  if (positioned) return "Разместить заново";
   return "Отметить точку";
 };
 

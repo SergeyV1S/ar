@@ -5,23 +5,24 @@ import { traceInstructions } from "./itemTrace.ts";
 export const getInstructions = (
   mode: ARMode,
   origin: Point | null,
-  { positioned, kind, count = 0, ready, closed, closing, arranging, itemId, finding, traceStep }: XRState,
+  { kind, count = 0, ready, closed, closing, arranging, movingPlan, movingItem, itemId, finding, traceStep }: XRState,
   pending: number
 ) => {
+  if (movingPlan) return "Наведите прицел на новое место начала плана и подтвердите перенос.";
+  if (movingItem) {
+    if (!ready) return "Наведите прицел на место внутри контура, где поместится предмет.";
+    return "Подтвердите новое положение предмета.";
+  }
+  if (arranging) {
+    return itemId ? "Поверните предмет или включите перенос." : "Поверните план целиком, переместите его или выберите мебель.";
+  }
   if (mode === "view") {
-    if (positioned)
-      return "Выберите предмет или весь план для поворота.";
     if (origin) return "Отметьте вторую точку вдоль стены вправо от начала плана.";
     return "Наведите прицел на угол пола, соответствующий началу плана.";
   }
   if (finding)
     return "Покажите мебель с двух сторон. 3D-модели появятся после завершения поиска.";
   if (traceStep !== undefined) return traceInstructions[traceStep];
-  if (arranging) {
-    if (!itemId) return "Выберите предмет. Чтобы передвинуть мебель, выберите её снова.";
-    if (!ready) return "Наведите прицел на свободное место внутри контура, где поместится предмет.";
-    return "Подтвердите положение или поверните предмет.";
-  }
   if (kind === "corner") {
     if (closed) return "Найдите мебель камерой, выделите её вручную или отметьте проёмы.";
     if (!count && !ready) return "Наведите камеру на пол и медленно подвигайте телефоном.";

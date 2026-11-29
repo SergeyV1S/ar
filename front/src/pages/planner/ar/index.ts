@@ -2,9 +2,7 @@ import { newId } from "../../../shared/helpers/index.ts";
 import {
   area,
   centeredPosition,
-  dimensions,
   normalizeAngle,
-  rotatePosition,
   round
 } from "../planning/index.ts";
 import type {
@@ -18,7 +16,6 @@ import type {
 } from "../types/index.ts";
 import { createArrangement, getItemTarget } from "./arrangement.ts";
 import { createARCamera } from "./camera.ts";
-import { furnitureMesh } from "./furniture.ts";
 import { createFurnitureModels } from "./furnitureModels/index.ts";
 import { getScanLayout, getScanResult, getWallTarget, worldPoint } from "./geometry.ts";
 import { getInstructions } from "./getInstructions.ts";
@@ -131,22 +128,15 @@ export const startAR = async ({
     ]);
     const renderer = createRenderer(gl);
     const viewAnchor = createViewAnchor(space);
-    let model = mode === "view" ? furnitureMesh(items, positions, models.get) : emptyMesh;
-    let viewPositions = positions;
-    let viewItem: Item | undefined;
     let viewEdited = false;
-    const room = dimensions(roomPoints);
-    const modelPivot: [number, number] = [room.w / 2, room.d / 2];
     const planMesh = createMesh();
     if (mode === "view") {
-      floorPatch(
-        planMesh,
-        roomPoints.map(([x, z]) => [x, 0, z]),
-        0
-      );
+      const outline = roomPoints.map(([x, z]) => [x, 0, z]);
+      floorPatch(planMesh, outline, 0);
+      walls(planMesh, outline, 0, true);
     }
     const plan = planMesh.finish();
-    const furniture = createArrangement(items, models.get);
+    const furniture = createArrangement(items, models.get, mode === "view" ? positions : undefined);
     const camera = mode === "scan" ? createARCamera(session, gl) : null;
     const accent = rgb("#9b67ff"),
       accentSoft = rgb("#c4a9ff"),
@@ -164,7 +154,11 @@ export const startAR = async ({
     let confidence = 0;
     let scanLayout: ReturnType<typeof getScanLayout> = null;
     let arranging = false;
+    let movingPlan = false;
+    let movingItem = false;
+    let anchored: ReturnType<typeof viewAnchor.update>;
     let finding = false;
+    let lastDetectedId: string | undefined;
     let tracing = false;
     let measurement = "";
     let currentHeight: number | null = null;
@@ -214,10 +208,23 @@ export const startAR = async ({
     let noticeUntil = 0;
     const drawingWall = () => mode === "scan" && !scanLayout && corners.length > 0;
     const wallTarget = () => (hit && drawingWall() ? getWallTarget(corners, hit, snap) : null);
-    const furnitureTarget = () =>
-      arranging && scanLayout && hit && furniture.selected
-        ? getItemTarget(scanLayout, furniture.selected, hit, furniture.rotation)
-        : null;
+    const placement = () => {
+      if (mode === "scan" && !arranging) return scanLayout ?? undefined;
+      const base = anchored ?? scanLayout;
+      if (!base) return;
+      const angle = base.angle + rotation * Math.PI / 180;
+      return {
+        origin: base.origin,
+        angle,
+        frame: { x: base.origin[0], z: base.origin[2], cos: Math.cos(angle), sin: Math.sin(angle) },
+        points: scanLayout?.points ?? roomPoints
+      };
+    };
+    const furnitureTarget = () => {
+      const layout = placement();
+      if (!movingItem || !layout || !hit || !furniture.selected) return null;
+      return getItemTarget(layout, furniture.selected, hit, furniture.rotation);
+    };
     const resetTracking = () => {
       active.reset();
       hit = null;
@@ -247,6 +254,7 @@ export const startAR = async ({
               Math.hypot(point[0] - marks[0][0], point[2] - marks[0][2]) >= 0.1)
           );
         }
+        if (movingPlan) return hasHit;
         if (arranging) return furnitureTarget()?.valid === true;
         return hasHit && (!drawingWall() || target !== null) && (!closed || kind !== "corner");
       };
@@ -257,22 +265,22 @@ export const startAR = async ({
         closed,
         closing: hasHit && target?.closes === true,
         wallLength: hasHit && target ? round(target.length) : undefined,
-        positioned: orientation !== null,
+        positioned: closed || orientation !== null,
         area: round(measuredArea()),
         perimeter: round(outline()),
-        rotation: arranging
-          ? furniture.rotation
-          : (viewPositions[viewItem?.id ?? ""]?.r ?? rotation),
+        rotation: furniture.selected ? furniture.rotation : rotation,
         snap,
         arranging,
+        movingPlan,
+        movingItem,
         finding,
         traceStep: tracing ? marks.length : undefined,
         measurement,
         canUndo: furniture.canUndo,
         measuredItems: furniture.additions,
         viewEdited,
-        itemId: furniture.selected?.id ?? viewItem?.id,
-        placedIds: mode === "scan" ? furniture.placedIds : Object.keys(viewPositions)
+        itemId: furniture.selected?.id,
+        placedIds: furniture.placedIds
       };
       state.text =
         (now < noticeUntil && notice) || getInstructions(mode, origin, state, pending.length);
@@ -317,6 +325,7 @@ export const startAR = async ({
           material: ""
         };
         recognized.set(id, { ...result, floorContact: result.floorContact ?? current?.floorContact });
+        lastDetectedId = id;
         furniture.add(item, centeredPosition(item, result.center, 0));
         describe(item, result.estimated);
         help();
@@ -350,6 +359,8 @@ export const startAR = async ({
       describe(item);
       marks.length = 0;
       tracing = false;
+      arranging = true;
+      furniture.select(item.id);
       resetTracking();
       help("Предмет добавлен в план.");
     };
@@ -381,6 +392,17 @@ export const startAR = async ({
         }
         return;
       }
+      if (movingPlan) {
+        const layout = placement();
+        if (!layout || !hit || confidence < 0.45) return;
+        const base = { origin: [...hit], angle: layout.angle - rotation * Math.PI / 180 };
+        anchored = base;
+        viewAnchor.set(base);
+        movingPlan = false;
+        resetTracking();
+        help("");
+        return;
+      }
       if (arranging) {
         const selected = furniture.selected;
         if (!selected) return;
@@ -395,6 +417,9 @@ export const startAR = async ({
         const target = furnitureTarget();
         if (!target?.valid) return;
         furniture.place(target.position);
+        movingItem = false;
+        if (mode === "view") viewEdited = true;
+        resetTracking();
         help("");
         return;
       }
@@ -409,14 +434,16 @@ export const startAR = async ({
           origin = [point[0], point[1], point[2]];
           orientation = null;
           rotation = 0;
-          viewItem = undefined;
+          anchored = undefined;
           viewAnchor.set();
         } else if (Math.hypot(point[0] - origin[0], point[2] - origin[2]) < 0.3) {
           help("Выберите точку вдоль стены не ближе 30 см от начала.");
           return;
         } else {
           orientation = Math.atan2(point[2] - origin[2], point[0] - origin[0]);
-          viewAnchor.set({ origin, angle: orientation });
+          anchored = { origin, angle: orientation };
+          viewAnchor.set(anchored);
+          arranging = true;
         }
         resetTracking();
         sceneDirty = true;
@@ -450,9 +477,10 @@ export const startAR = async ({
     overlay.addEventListener("beforexrselect", click);
     session.addEventListener("select", collect);
 
+    let frameRequest: number | undefined;
     const frameLoop = (time: number, frame: XRFrame) => {
       if (ended) return;
-      session.requestAnimationFrame(frameLoop);
+      frameRequest = session.requestAnimationFrame(frameLoop);
       const pose = frame.getViewerPose(space),
         layer = session.renderState.baseLayer;
       if (!pose) {
@@ -468,13 +496,16 @@ export const startAR = async ({
         projection: firstView.projectionMatrix
       };
       if (finding && scanLayout && firstView) scanner.update(time, frame, firstView, scanLayout);
-      if ((arranging || tracing) && scanLayout && cameraPose && firstView) {
-        hit = projectToFloor(cameraPose, 0.5, 0.5, scanLayout.origin[1]);
+      anchored = viewAnchor.update(frame);
+      const placedRoom = placement();
+      const floorLevel = movingItem ? placedRoom?.origin[1] : scanLayout?.origin[1];
+      if ((movingItem || tracing) && floorLevel !== undefined && cameraPose && firstView) {
+        hit = projectToFloor(cameraPose, 0.5, 0.5, floorLevel);
         confidence = hit ? 1 : 0;
-        if (tracing && marks.length === 2 && hit)
+        if (tracing && scanLayout && marks.length === 2 && hit)
           traceCandidate = traceBase(scanLayout, [...marks, hit]);
         if (tracing && marks.length === 2 && !hit) traceCandidate = null;
-        if (tracing && marks.length === 3) {
+        if (tracing && scanLayout && marks.length === 3) {
           traceCandidate = traceBase(scanLayout, marks);
           const depth = readDepth(getDepth(frame, firstView), 0.5, 0.5);
           const measured = depth === null ? null : projectDepth(cameraPose, 0.5, 0.5, depth);
@@ -488,15 +519,13 @@ export const startAR = async ({
         hit = result?.point ?? null;
         confidence = result?.confidence ?? 0;
       }
-      const anchoredView = mode === "view" ? viewAnchor.update(frame) : undefined;
       const ready = confidence >= 0.45;
       help();
       if (!layer) return;
 
       if (modelsDirty) {
         modelsDirty = false;
-        if (mode === "view") model = furnitureMesh(items, viewPositions, models.get);
-        else furniture.refreshModels();
+        furniture.refreshModels();
       }
 
       if (sceneDirty) {
@@ -537,7 +566,9 @@ export const startAR = async ({
           const end = marks[1] ?? hit;
           if (end) liveMesh.beam(marks[0], end, 0.024, cyan);
         }
-      } else if (arranging && hit && furniture.selected) {
+      } else if (movingPlan && hit) {
+        marker(liveMesh, hit, ready ? green : accentSoft, 0.06);
+      } else if (movingItem && hit && furniture.selected) {
         marker(liveMesh, hit, preview?.valid ? green : red, 0.06);
       } else if (target && ready) {
         const last = corners[corners.length - 1];
@@ -554,7 +585,7 @@ export const startAR = async ({
         if (mode === "view" && origin && orientation === null)
           sightCone(liveMesh, hit, origin, floor + 0.005);
       }
-      if (mode === "view" && origin && !anchoredView) marker(liveMesh, origin, accent, 0.05);
+      if (mode === "view" && origin && !placedRoom) marker(liveMesh, origin, accent, 0.05);
       const live = liveMesh.finish();
 
       renderer.clear(layer.framebuffer);
@@ -563,82 +594,115 @@ export const startAR = async ({
         if (!viewport) continue;
         gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
         renderer.view(view);
-        renderer.drawScene(scene);
+        const displayOrigin = movingPlan && hit && ready ? hit : placedRoom?.origin;
+        if (scanLayout && placedRoom && displayOrigin) {
+          const delta = placedRoom.angle - scanLayout.angle;
+          const cos = Math.cos(delta);
+          const sin = Math.sin(delta);
+          const [x, y, z] = scanLayout.origin;
+          renderer.drawPlaced(scene, [
+            displayOrigin[0] - x * cos + z * sin,
+            displayOrigin[1] - y,
+            displayOrigin[2] - x * sin - z * cos
+          ], delta);
+        } else renderer.drawScene(scene);
         renderer.drawScene(live);
-        if (anchoredView) {
-          const { origin, angle } = anchoredView;
-          const turn = (rotation * Math.PI) / 180;
-          renderer.drawPlaced(plan, [origin[0], origin[1], origin[2]], angle, modelPivot, turn);
-          renderer.drawPlaced(model, [origin[0], origin[1], origin[2]], angle, modelPivot, turn);
-        }
-        if (scanLayout && !finding) {
-          const { origin, angle } = scanLayout;
+        if (placedRoom && displayOrigin && !finding) {
+          const [x, y, z] = displayOrigin;
+          if (mode === "view") renderer.drawPlaced(plan, [x, y, z], placedRoom.angle);
           const placedModel = preview?.valid ? furniture.withoutSelection : furniture.model;
-          renderer.drawPlaced(placedModel, [origin[0], origin[1], origin[2]], angle);
+          renderer.drawPlaced(placedModel, [x, y, z], placedRoom.angle);
           if (preview?.valid && furniture.selected) {
-            const [x, y, z] = preview.modelOrigin;
+            const [px, py, pz] = preview.modelOrigin;
             const pivot: [number, number] = [furniture.selected.w / 2, furniture.selected.d / 2];
-            renderer.drawPlaced(
-              furniture.preview,
-              [x, y, z],
-              angle,
-              pivot,
-              (furniture.rotation * Math.PI) / 180
-            );
+            renderer.drawPlaced(furniture.preview, [px, py, pz], placedRoom.angle, pivot,
+              furniture.rotation * Math.PI / 180);
           }
         }
       }
     };
-    session.requestAnimationFrame(frameLoop);
-
-    session.addEventListener(
-      "end",
-      () => {
-        ended = true;
-        models.dispose();
-        finishFinding();
-        camera?.dispose();
-        viewAnchor.set();
-        active.cancel();
-        overlay.removeEventListener("beforexrselect", click);
-        renderer.dispose();
-        gl.getExtension("WEBGL_lose_context")?.loseContext();
-        onEnd();
-      },
-      { once: true }
-    );
-    help("");
-    session.addEventListener("visibilitychange", () => {
+    const visibilityChanged = () => {
       if (session.visibilityState === "hidden") help("AR приостановлен. Вернитесь в приложение.");
-    });
+    };
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      const cleanup = [
+        () => {
+          if (frameRequest !== undefined) session.cancelAnimationFrame(frameRequest);
+        },
+        () => overlay.removeEventListener("beforexrselect", click),
+        () => session.removeEventListener("select", collect),
+        () => session.removeEventListener("visibilitychange", visibilityChanged),
+        finishFinding,
+        () => viewAnchor.set(),
+        () => active.cancel(),
+        () => camera?.dispose(),
+        () => renderer.dispose(),
+        () => models.dispose()
+      ];
+      for (const release of cleanup) {
+        try {
+          release();
+        } catch {
+          // The runtime may already have released XR objects on session end.
+        }
+      }
+      try {
+        if (mode === "view" && viewEdited) onViewLayout(furniture.positions());
+      } finally {
+        onEnd();
+      }
+    };
+    let exiting: Promise<void> | undefined;
+    const exit = () => {
+      if (ended) return Promise.resolve();
+      exiting ??= Promise.resolve().then(() => session.end()).finally(finish);
+      return exiting;
+    };
+    session.addEventListener("end", finish, { once: true });
+    session.addEventListener("visibilitychange", visibilityChanged);
+    frameRequest = session.requestAnimationFrame(frameLoop);
+    help("");
 
     return {
       collect,
       closeOutline,
       arrange: () => {
-        if (!scanLayout || !furniture.items.length || tracing || finding) return;
+        if (!scanLayout || tracing || finding) return;
         if (pending.length) {
           help("Отметьте второй край проёма или отмените незавершённую отметку.");
           return;
         }
         arranging = !arranging;
+        movingPlan = false;
+        movingItem = false;
         furniture.select();
         resetTracking();
         help("");
       },
       selectItem: (id?: string) => {
-        if (mode === "view" && orientation !== null) {
-          viewItem = items.find((item) => item.id === id && viewPositions[item.id]);
-        } else {
-          if (!arranging) return;
-          furniture.select(id);
-        }
+        if (!arranging) return;
+        furniture.select(id && (mode === "scan" || furniture.placedIds.includes(id)) ? id : undefined);
+        movingPlan = false;
+        movingItem = Boolean(furniture.selected && !furniture.placedIds.includes(furniture.selected.id));
+        resetTracking();
+        help("");
+      },
+      move: () => {
+        if (!arranging) return;
+        if (furniture.selected) movingItem = !movingItem;
+        else movingPlan = !movingPlan;
+        resetTracking();
         help("");
       },
       findObjects: () => {
         if (!scanLayout || tracing || arranging || pending.length) return;
         if (finding) {
           finishFinding();
+          arranging = true;
+          furniture.select(lastDetectedId);
+          resetTracking();
           help("");
           return;
         }
@@ -651,6 +715,7 @@ export const startAR = async ({
           return;
         }
         finding = true;
+        lastDetectedId = undefined;
         measurement = "";
         scanner.start();
         help("");
@@ -668,13 +733,14 @@ export const startAR = async ({
         help("");
       },
       removeItem: () => {
-        if (!arranging || !furniture.selected) return;
+        if (mode !== "scan" || !arranging || !furniture.selected) return;
         recognized.delete(furniture.selected.id);
         furniture.removeSelected();
+        movingItem = false;
         measurement = "";
         help("");
       },
-      exit: () => session.end(),
+      exit,
       kind: (next?: string) => {
         if (!scanLayout || arranging || tracing || finding) return;
         kind = next ?? "corner";
@@ -691,26 +757,25 @@ export const startAR = async ({
         if (!value) return;
         const angle = Number(value);
         if (!Number.isFinite(angle)) return;
-        if (arranging) {
-          furniture.rotate(angle);
-        } else if (mode === "view" && orientation !== null) {
-          if (viewItem && viewPositions[viewItem.id]) {
-            const previous = viewPositions[viewItem.id];
-            viewPositions = {
-              ...viewPositions,
-              [viewItem.id]: rotatePosition(viewItem, previous, angle)
-            };
-            model = furnitureMesh(items, viewPositions, models.get);
-            viewEdited = true;
-          } else rotation = normalizeAngle(angle);
-        }
+        if (!arranging) return;
+        if (furniture.selected) {
+          if (!furniture.rotate(angle, placement()?.points)) {
+            help("После поворота предмет выходит за контур. Сначала передвиньте его.");
+            return;
+          }
+          if (mode === "view") viewEdited = true;
+        } else rotation = normalizeAngle(angle);
         help("");
       },
       undo: () => {
         if (finding) return;
-        if (tracing) marks.pop();
+        if (movingItem || movingPlan) {
+          movingItem = false;
+          movingPlan = false;
+        } else if (tracing) marks.pop();
         else if (arranging || (scanLayout && !pending.length && furniture.canUndo)) {
           furniture.undo();
+          if (mode === "view") viewEdited = true;
           measurement = "";
           for (const id of recognized.keys()) {
             if (!furniture.placedIds.includes(id)) recognized.delete(id);
@@ -719,18 +784,11 @@ export const startAR = async ({
           origin = null;
           orientation = null;
           rotation = 0;
-          viewItem = undefined;
+          anchored = undefined;
           viewAnchor.set();
         } else if (pending.length) pending.pop();
         else if (features.length) features.pop();
-        else if (scanLayout) {
-          if (furniture.placedIds.length) {
-            help("Чтобы изменить контур, сначала отмените расстановку мебели.");
-            return;
-          }
-          scanLayout = null;
-          kind = "corner";
-        } else corners.pop();
+        else if (!scanLayout) corners.pop();
         resetTracking();
         sceneDirty = true;
         help("");
@@ -738,9 +796,9 @@ export const startAR = async ({
       save: async () => {
         if (mode === "view") {
           if (viewEdited) {
-            onViewLayout(viewPositions);
+            onViewLayout(furniture.positions());
             viewEdited = false;
-            help("Повороты мебели сохранены.");
+            help("Расстановка сохранена.");
           }
           return;
         }
@@ -758,7 +816,7 @@ export const startAR = async ({
         const positions =
           furniture.placedIds.length || furniture.canUndo ? furniture.positions() : undefined;
         onScan({ ...result, positions }, furniture.additions);
-        await session.end();
+        await exit();
       }
     };
   } catch (error) {

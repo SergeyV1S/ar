@@ -29,7 +29,7 @@ export const createARStarterItems = (available: number): Item[] =>
     material: ""
   }));
 
-export const getItemTarget = (layout: ScanLayout, item: Item, hit: Point, rotation: number) => {
+export const getItemTarget = (layout: Pick<ScanLayout, "origin" | "frame" | "points">, item: Item, hit: Point, rotation: number) => {
   const center = roomPoint(layout, hit);
   const raw = centeredPosition(item, center, rotation);
   const position = { ...raw, x: round(raw.x), y: round(raw.y) };
@@ -42,10 +42,10 @@ export const getItemTarget = (layout: ScanLayout, item: Item, hit: Point, rotati
   };
 };
 
-export const createArrangement = (initialItems: Item[], getModel?: FurnitureModelLookup) => {
+export const createArrangement = (initialItems: Item[], getModel?: FurnitureModelLookup, initial: Positions = {}) => {
   const items = new Map(initialItems.map((item) => [item.id, item]));
   const added = new Set<string>();
-  const placed = new Map<string, Position>();
+  const placed = new Map(Object.entries(initial).filter(([id]) => items.has(id)));
   const history: { id: string; previous: Position | undefined }[] = [];
   let selected: Item | undefined;
   let rotating = false;
@@ -114,6 +114,7 @@ export const createArrangement = (initialItems: Item[], getModel?: FurnitureMode
     select();
   };
 
+  updateModel();
   return {
     add,
     select,
@@ -122,15 +123,23 @@ export const createArrangement = (initialItems: Item[], getModel?: FurnitureMode
     removeSelected,
     positions,
     refreshModels,
-    rotate: (angle: number) => {
-      rotation = normalizeAngle(angle);
-      if (!selected) return;
+    rotate: (angle: number, points?: Point[]) => {
+      if (!selected) return false;
+      const nextAngle = normalizeAngle(angle);
       const pos = placed.get(selected.id);
-      if (!pos || pos.r === rotation) return;
+      if (!pos) {
+        rotation = nextAngle;
+        return true;
+      }
+      if (pos.r === nextAngle) return true;
+      const next = rotatePosition(selected, pos, nextAngle);
+      if (points && !fitsFootprint(itemFootprint(selected, next), points)) return false;
+      rotation = nextAngle;
       if (!rotating) history.push({ id: selected.id, previous: pos });
       rotating = true;
-      placed.set(selected.id, rotatePosition(selected, pos, rotation));
+      placed.set(selected.id, next);
       updateModel();
+      return true;
     },
     get items() {
       return [...items.values()];

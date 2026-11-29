@@ -73,6 +73,27 @@ test("moving placed furniture replaces its position and undo restores it", () =>
   assert.deepEqual(arrangement.positions(), {});
 });
 
+test("AR view moves placed furniture in the coordinates of a translated and rotated room", () => {
+  const [sofa] = createARStarterItems(1);
+  const saved = { [sofa.id]: { x: 1, y: 1, r: 25 } };
+  const arrangement = createArrangement([sofa], undefined, saved);
+  const room = {
+    origin: [8, -1, 10],
+    frame: { x: 8, z: 10, cos: 0, sin: 1 },
+    points: [[0, 0], [6, 0], [6, 4], [0, 4]]
+  };
+  arrangement.select(sofa.id);
+  assert.equal(arrangement.rotation, 25);
+  const target = getItemTarget(room, sofa, [6, -1, 14], arrangement.rotation);
+  assert.equal(target.valid, true);
+  assert.equal(getItemTarget(room, sofa, [8, -1, 14], arrangement.rotation).valid, false);
+  arrangement.place(target.position);
+  assert.deepEqual(arrangement.positions(), { [sofa.id]: target.position });
+  assert.equal(saved[sofa.id].x, 1);
+  arrangement.undo();
+  assert.deepEqual(arrangement.positions(), saved);
+});
+
 test("saving the AR layout persists only placed starter items and keeps their coordinates", () => {
   const project = { ...initialProject(), items: [], variant: 1 };
   const starter = createARStarterItems(3);

@@ -42,6 +42,8 @@ export const XRControls = (props: XRControlsProps) => {
     changeKind,
     changeItem,
     arrange,
+    move,
+    moveLabel,
     exit,
     undo,
     save,
@@ -55,7 +57,8 @@ export const XRControls = (props: XRControlsProps) => {
   } = useXRControls(props);
   const rows = metrics(state);
   const furniture = [...items, ...(state.measuredItems ?? [])];
-  const showItems = state.arranging || (!scan && state.positioned);
+  const showItems = state.arranging;
+  const moving = state.movingItem || state.movingPlan;
   return (
     <div
       className='fixed inset-0 bg-transparent pointer-events-none z-20 text-white'
@@ -125,19 +128,15 @@ export const XRControls = (props: XRControlsProps) => {
                 <Button icon='pencil' onClick={trace}>
                   Выделить предмет вручную
                 </Button>
-                {furniture.length > 0 && (
-                  <Button icon='layout' onClick={arrange}>
-                    Расставить мебель
-                  </Button>
-                )}
               </div>
             </details>
           </div>
         )}
+        {reviewing && <Button icon='layout' onClick={arrange}>Открыть расстановку</Button>}
         {showItems && (
           <Field label='Предмет мебели'>
             <Select value={state.itemId ?? ""} onChange={changeItem}>
-              <option value=''>{scan ? "Выберите предмет" : "Весь план"}</option>
+              <option value=''>Весь план</option>
               {furniture
                 .filter((item) => scan || state.placedIds?.includes(item.id))
                 .map((item) => (
@@ -160,9 +159,14 @@ export const XRControls = (props: XRControlsProps) => {
               {snap ? "Привязка вкл." : "Привязка выкл."}
             </Button>
           )}
-          {!reviewing && (
+          {!reviewing && !moving && (
             <Button icon='rotate' onClick={undo} disabled={!canUndo}>
-              {scan ? "Отменить" : "Сбросить"}
+              Отменить
+            </Button>
+          )}
+          {state.arranging && (
+            <Button icon='layout' onClick={move} aria-pressed={Boolean(moving)}>
+              {moveLabel}
             </Button>
           )}
           {canRemove && <Button onClick={removeItem}>Убрать с плана</Button>}
@@ -171,7 +175,7 @@ export const XRControls = (props: XRControlsProps) => {
             <>
               {state.finding && <Button onClick={findObjects}>Завершить поиск</Button>}
               {tracing && <Button onClick={trace}>Выйти из выделения</Button>}
-              {state.arranging && <Button onClick={arrange}>К обмеру</Button>}
+              {state.arranging && <Button onClick={arrange}>К измерениям</Button>}
               <Button
                 icon='check'
                 className={showCollect ? undefined : "primary xr-primary"}
@@ -184,7 +188,7 @@ export const XRControls = (props: XRControlsProps) => {
           )}
           {!scan && state.viewEdited && (
             <Button icon='check' onClick={save}>
-              Сохранить повороты
+              Сохранить расстановку
             </Button>
           )}
           {showCollect && (
