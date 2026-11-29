@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 import { Button } from "@/shared/components";
 
 type MenuPosition = {
@@ -6,6 +8,7 @@ type MenuPosition = {
 };
 
 type ProjectContextMenuProps = {
+  menuRef: Ref<HTMLMenuElement>;
   canRename: boolean;
   canManageSecurity: boolean;
   canExport: boolean;
@@ -21,6 +24,7 @@ type ProjectContextMenuProps = {
 };
 
 export const ProjectContextMenu = ({
+  menuRef,
   canRename,
   canManageSecurity,
   canExport,
@@ -61,6 +65,7 @@ export const ProjectContextMenu = ({
 
   return (
     <menu
+      ref={menuRef}
       className='fixed z-50 grid gap-0.5 rounded-xl bg-white shadow-lg border border-[#f0eeef] overflow-hidden p-1'
       role='menu'
       style={{

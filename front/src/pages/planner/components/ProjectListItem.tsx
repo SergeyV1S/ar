@@ -1,13 +1,9 @@
-import { type MouseEventHandler, useEffect, useRef, useState } from "react";
+import type { MouseEventHandler } from "react";
 
 import { Button, Icon } from "@/shared/components";
 
+import { useProjectListItem } from "../hooks/index.ts";
 import { ProjectContextMenu } from "./ProjectContextMenu.tsx";
-
-type MenuPosition = {
-  top: number;
-  right: number;
-};
 
 type ProjectListItemProps = {
   id: string;
@@ -40,39 +36,8 @@ export const ProjectListItem = ({
   onImport,
   onRemove
 }: ProjectListItemProps) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  const handleMenuToggle = () => {
-    if (!menuOpen && toggleRef.current) {
-      const rect = toggleRef.current.getBoundingClientRect();
-      setMenuPos({
-        top: rect.bottom + 4,
-        right: window.innerWidth - rect.right
-      });
-    }
-    setMenuOpen((prev) => !prev);
-  };
-
-  const handleMenuClose = () => {
-    setMenuOpen(false);
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const handleOutside = (e: MouseEvent) => {
-      if (toggleRef.current && !toggleRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-    };
-  }, [menuOpen]);
+  const { menuPosition, isMenuOpen, toggleRef, menuRef, toggleMenu, closeMenu } =
+    useProjectListItem();
 
   return (
     <li className='relative min-w-0'>
@@ -95,29 +60,30 @@ export const ProjectListItem = ({
             type='button'
             className='icon-btn mr-1 flex-none'
             aria-label='Действия с проектом'
-            aria-expanded={menuOpen}
+            aria-expanded={isMenuOpen}
             aria-haspopup='menu'
             disabled={busy}
-            onClick={handleMenuToggle}
+            onClick={toggleMenu}
           >
             <Icon name='more' size={16} />
           </button>
         )}
       </div>
-      {isCurrent && hasDetails && menuOpen && menuPos && (
+      {isCurrent && hasDetails && menuPosition && (
         <ProjectContextMenu
+          menuRef={menuRef}
           canRename
           canManageSecurity
           canExport
           canImport
           canRemove={canRemove}
-          position={menuPos}
+          position={menuPosition}
           onRename={onRename}
           onSecurity={onSecurity}
           onExport={onExport}
           onImport={onImport}
           onRemove={onRemove}
-          close={handleMenuClose}
+          close={closeMenu}
         />
       )}
     </li>

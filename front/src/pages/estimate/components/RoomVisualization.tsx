@@ -23,7 +23,11 @@ export const RoomVisualization = () => {
           <figcaption className='support-text'>Исходное фото</figcaption>
         </figure>
       )}
-      <ImagePicker onPhoto={changePhoto} label={photo ? "Заменить фото" : "Добавить фото комнаты"} />
+      <ImagePicker
+        fullWidth
+        onPhoto={changePhoto}
+        label={photo ? "Заменить фото" : "Добавить фото комнаты"}
+      />
       {photo && (
         <Button className='mb-3 min-h-11' icon='trash' onClick={removePhoto}>
           Удалить фото

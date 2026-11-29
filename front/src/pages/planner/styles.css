@@ -1333,7 +1333,7 @@
   }
 
   body:has(.planner-flow) dialog .voice-composer textarea:focus-visible {
-    outline-offset: -2px;
+    outline: none;
   }
 
   body:has(.planner-flow) .image-picker-popover {

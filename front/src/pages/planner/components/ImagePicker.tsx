@@ -6,20 +6,25 @@ export type ImagePickerProps = {
   label?: string;
   camera?: boolean;
   popover?: boolean;
+  fullWidth?: boolean;
 };
 
 export const ImagePicker = (props: ImagePickerProps) => {
-  const { label = "Добавить фото", camera = true, popover } = props;
+  const { label = "Добавить фото", camera = true, popover, fullWidth } = props;
   const { error, load, picker, pickerId } = useImagePicker(props);
+  const actionClassName =
+    fullWidth && !popover
+      ? "btn file-btn min-h-11 min-w-0 flex-1 px-2 text-center whitespace-normal [&>svg]:shrink-0"
+      : "btn file-btn";
   const actions = (
     <>
-      <label className='btn file-btn'>
+      <label className={actionClassName}>
         <Icon name='upload' />
         {label}
         <input type='file' accept='image/*' onChange={load} />
       </label>
       {camera && (
-        <label className='btn file-btn'>
+        <label className={actionClassName}>
           <Icon name='camera' />
           Камера
           <input type='file' accept='image/*' capture='environment' onChange={load} />

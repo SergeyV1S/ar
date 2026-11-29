@@ -8,6 +8,7 @@ export { usePlanner } from "./usePlanner.ts";
 export { usePlannerSteps } from "./usePlannerSteps.ts";
 export { usePlannerLayout } from "./usePlannerLayout.ts";
 export { usePrivacy } from "./usePrivacy.ts";
+export { useProjectListItem } from "./useProjectListItem.ts";
 export { useProcurement } from "./useProcurement.ts";
 export { useRoomEditor } from "./useRoomEditor.ts";
 export { useVoice } from "./useVoice.ts";

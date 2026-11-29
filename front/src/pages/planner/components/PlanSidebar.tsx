@@ -159,7 +159,7 @@ export const PlanSidebar = ({ planner, workflow }: PlanSidebarProps) => {
               {proposingLayouts ? "Подбираем расстановки…" : "Подобрать расстановки с ИИ"}
             </Button>
             <Button icon='checkCircle' onClick={openChecks}>
-              Проверить план
+              Проверить
             </Button>
             <Link className='btn primary' to={PATHS.estimate}>
               <Icon name='receipt' />
