@@ -11,7 +11,7 @@ declare const self: DedicatedWorkerGlobalScope;
 let model: ReturnType<typeof loadModel> | undefined;
 
 const detect = async (frame: LiveFrame) => {
-  model ??= loadModel("yolo11n-coco-v1.onnx", {
+  model ??= loadModel("yolo11n-office-v2.onnx", {
     batch: 1,
     height: liveInputSize,
     width: liveInputSize

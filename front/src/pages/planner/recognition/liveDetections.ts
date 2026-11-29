@@ -3,17 +3,18 @@ import type { ImageBounds } from "./boxes.ts";
 import { furniture } from "./furnitureTypes.ts";
 import type { FurnitureMatch } from "./types.ts";
 
-// Class indices in the Ultralytics COCO export.
+// COCO classes followed by the fine-tuned ottoman class.
 const furnitureByClass = new Map([
   [13, furniture.bench],
   [56, furniture.chair],
   [57, furniture.sofa],
   [58, furniture.plant],
   [59, furniture.bed],
-  [60, furniture.table]
+  [60, furniture.table],
+  [80, furniture.pouf]
 ]);
 
-const classCount = 80;
+const classCount = 81;
 const boxChannels = 4;
 const confidence = Math.fround(0.45);
 export const liveOutputChannels = boxChannels + classCount;
