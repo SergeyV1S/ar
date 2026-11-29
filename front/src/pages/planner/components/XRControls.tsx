@@ -106,33 +106,28 @@ export const XRControls = (props: XRControlsProps) => {
         )}
         {state.measurement && <p className='mb-2 text-xs'>{state.measurement}</p>}
         {reviewing && (
-          <div className='xr-review-tools'>
-            <Field label='Проёмы и розетки'>
-              <Select value={state.kind ?? "corner"} onChange={changeKind}>
-                <option value='corner'>Только стены</option>
-                <option value='door'>Края двери</option>
-                <option value='window'>Края окна</option>
-                <option value='socket'>Розетку</option>
-              </Select>
-            </Field>
-            <details className='xr-furniture'>
-              <summary className='btn'>
-                <Icon name='sofa' />
-                Мебель
-                <Icon name='down' size={14} />
-              </summary>
-              <div className='xr-furniture-actions'>
-                <Button icon='scan' onClick={findObjects}>
-                  Распознать мебель
-                </Button>
-                <Button icon='pencil' onClick={trace}>
-                  Выделить предмет вручную
-                </Button>
-              </div>
-            </details>
-          </div>
+          <details className='xr-review-tools'>
+            <summary className='btn'>
+              Проёмы, розетки и мебель
+              <Icon name='down' size={14} />
+            </summary>
+            <div className='grid gap-1.5 pb-2'>
+              <Field label='Проёмы и розетки'>
+                <Select value={state.kind ?? "corner"} onChange={changeKind}>
+                  <option value='corner'>Только стены</option>
+                  <option value='door'>Края двери</option>
+                  <option value='window'>Края окна</option>
+                  <option value='socket'>Розетку</option>
+                </Select>
+              </Field>
+              <Button icon='scan' onClick={findObjects}>Распознать мебель</Button>
+              <Button icon='pencil' onClick={trace}>Выделить предмет вручную</Button>
+            </div>
+          </details>
         )}
-        {reviewing && <Button icon='layout' onClick={arrange}>Открыть расстановку</Button>}
+        {reviewing && (
+          <Button className='mb-1.5 w-full' icon='layout' onClick={arrange}>Открыть расстановку</Button>
+        )}
         {showItems && (
           <Field label='Предмет мебели'>
             <Select value={state.itemId ?? ""} onChange={changeItem}>
@@ -149,7 +144,12 @@ export const XRControls = (props: XRControlsProps) => {
           </Field>
         )}
         {canRotate && <AngleInput value={state.rotation ?? 0} onChange={rotate} />}
-        <div className='xr-actions'>
+        <div className='xr-actions' data-outline={scan && !state.closed}>
+          {!reviewing && !moving && (
+            <Button icon='rotate' onClick={undo} disabled={!canUndo}>
+              Отменить
+            </Button>
+          )}
           {scan && !state.closed && (state.count ?? 0) >= 2 && (
             <Button
               className={snap ? "xr-toggle on" : "xr-toggle"}
@@ -159,18 +159,13 @@ export const XRControls = (props: XRControlsProps) => {
               {snap ? "Привязка вкл." : "Привязка выкл."}
             </Button>
           )}
-          {!reviewing && !moving && (
-            <Button icon='rotate' onClick={undo} disabled={!canUndo}>
-              Отменить
-            </Button>
-          )}
           {state.arranging && (
             <Button icon='layout' onClick={move} aria-pressed={Boolean(moving)}>
               {moveLabel}
             </Button>
           )}
           {canRemove && <Button onClick={removeItem}>Убрать с плана</Button>}
-          {canClose && <Button onClick={closeOutline}>Замкнуть контур</Button>}
+          {canClose && <Button className='basis-full' onClick={closeOutline}>Замкнуть контур</Button>}
           {scan && state.closed && (
             <>
               {state.finding && <Button onClick={findObjects}>Завершить поиск</Button>}

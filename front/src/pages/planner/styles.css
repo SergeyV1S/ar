@@ -601,7 +601,7 @@
     @apply absolute bottom-[max(16px,_env(safe-area-inset-bottom))] left-1/2;
     transform: translateX(-50%);
     @apply w-[min(570px,_calc(100%_-_20px))];
-    @apply rounded-[15px] p-3 bg-[#251932e8] pointer-events-auto;
+    @apply max-h-[75dvh] overflow-y-auto rounded-[15px] p-3 bg-[#251932e8] pointer-events-auto;
     backdrop-filter: blur(14px);
     box-shadow: 0 18px 48px #1a0f26a6;
   }
@@ -659,38 +659,36 @@
   .xr-hud .xr-undo {
     @apply ml-auto min-w-11 bg-transparent;
   }
-  .xr-review-tools {
-    @apply relative mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2;
+  .xr-actions[data-outline="true"] > .btn {
+    @apply flex-1;
   }
-  .xr-review-tools .field {
-    @apply m-0;
+  .xr-actions[data-outline="true"] > .basis-full,
+  .xr-actions[data-outline="true"] > .xr-primary {
+    @apply flex-none w-full;
+  }
+  .xr-review-tools {
+    @apply mb-1.5 border-y border-white/15;
+  }
+  .xr-review-tools > summary.btn {
+    @apply w-full cursor-pointer list-none justify-between bg-transparent;
+  }
+  .xr-review-tools > summary::-webkit-details-marker {
+    display: none;
+  }
+  .xr-review-tools[open] > summary svg {
+    @apply rotate-180;
   }
   .xr-review-tools .select {
-    @apply max-w-none;
+    @apply w-full max-w-none;
   }
   .xr-review-tools select {
     @apply min-h-11;
   }
-  .xr-furniture > summary {
-    @apply cursor-pointer list-none touch-manipulation;
-  }
-  .xr-furniture > summary::-webkit-details-marker {
-    display: none;
-  }
-  .xr-furniture[open] > summary > svg:last-child {
-    @apply rotate-180;
-  }
-  .xr-furniture-actions {
-    @apply absolute right-0 bottom-full z-1 mb-1 grid max-w-full gap-1 rounded-xl bg-[#30203f] p-1.5 shadow-lg;
-  }
-  .xr-furniture-actions > .btn {
-    @apply justify-start bg-transparent text-left;
-  }
   .xr-metrics dt {
-    @apply text-[10px] uppercase tracking-[0.08em] text-[#c6b4e4];
+    @apply text-xs text-[#eee2ff];
   }
   .xr-metrics dd {
-    @apply m-0 text-[13px] font-[760] text-white;
+    @apply m-0 text-lg font-bold text-white;
   }
   .xr-reticle {
     @apply absolute inset-0 flex items-center justify-center pointer-events-none;
