@@ -319,14 +319,14 @@
     @apply flex items-center justify-end gap-2 pt-4.25 mt-4;
     @apply flex-wrap;
   }
-  .form-actions.ar-scan-actions {
-    @apply grid grid-cols-2 items-stretch;
+  .form-actions.ar-help-actions {
+    @apply grid w-full grid-cols-2 items-stretch;
   }
-  .ar-scan-actions .btn {
+  .ar-help-actions .btn {
     @apply min-h-11 min-w-0 gap-1.5 px-2 text-center text-[13px] whitespace-normal;
   }
-  .ar-scan-actions .btn svg {
-    @apply size-4;
+  .ar-help-actions .btn svg {
+    @apply size-4 shrink-0;
   }
   .voice-composer {
     @apply grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 rounded-xl bg-control p-1;

@@ -31,7 +31,7 @@ export const ARHelp = ({
           {error}
         </p>
       )}
-      <div className={scan ? "form-actions ar-scan-actions" : "form-actions"}>
+      <div className='form-actions ar-help-actions'>
         {scan ? (
           <Button icon='camera' onClick={back}>
             Ручная разметка
@@ -45,7 +45,7 @@ export const ARHelp = ({
           disabled={support !== true}
           onClick={launch}
         >
-          {scan ? "Запустить обмер" : "Запустить AR-просмотр"}
+          Запустить
         </Button>
       </div>
     </>
