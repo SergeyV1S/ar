@@ -627,6 +627,7 @@ export const startAR = async ({
     const finish = () => {
       if (ended) return;
       ended = true;
+      viewAnchor.dispose();
       const cleanup = [
         () => {
           if (frameRequest !== undefined) session.cancelAnimationFrame(frameRequest);
@@ -635,7 +636,6 @@ export const startAR = async ({
         () => session.removeEventListener("select", collect),
         () => session.removeEventListener("visibilitychange", visibilityChanged),
         finishFinding,
-        () => viewAnchor.set(),
         () => active.cancel(),
         () => camera?.dispose(),
         () => renderer.dispose(),
@@ -657,7 +657,13 @@ export const startAR = async ({
     let exiting: Promise<void> | undefined;
     const exit = () => {
       if (ended) return Promise.resolve();
-      exiting ??= Promise.resolve().then(() => session.end()).finally(finish);
+      exiting ??= Promise.resolve()
+        .then(() => {
+          if (ended) return;
+          viewAnchor.dispose();
+          return session.end();
+        })
+        .finally(finish);
       return exiting;
     };
     session.addEventListener("end", finish, { once: true });

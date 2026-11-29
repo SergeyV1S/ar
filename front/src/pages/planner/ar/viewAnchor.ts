@@ -7,8 +7,10 @@ export const createViewAnchor = (space: XRReferenceSpace) => {
   let pending: Placement | undefined;
   let pose: Placement | undefined;
   let revision = 0;
+  let disposed = false;
 
   const set = (placement?: Placement) => {
+    if (disposed) return;
     revision += 1;
     anchor?.delete();
     anchor = undefined;
@@ -24,6 +26,7 @@ export const createViewAnchor = (space: XRReferenceSpace) => {
         { x: 0, y: -Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) }
       );
       const created = await frame.createAnchor(transform, space);
+      if (disposed) return;
       if (revision === version) anchor = created;
       else created.delete();
     } catch {
@@ -48,5 +51,13 @@ export const createViewAnchor = (space: XRReferenceSpace) => {
     return pose;
   };
 
-  return { set, update };
+  const dispose = () => {
+    // The XR runtime releases session anchors when the session ends.
+    disposed = true;
+    anchor = undefined;
+    pending = undefined;
+    pose = undefined;
+  };
+
+  return { set, update, dispose };
 };

@@ -103,7 +103,7 @@ test("saving the AR layout persists only placed starter items and keeps their co
   assert.deepEqual(positionsFor(saved), positions);
 });
 
-test("AR preview keeps its last anchored pose and releases the anchor when reset", async (t) => {
+test("AR preview keeps its pose, deletes anchors on reset and leaves teardown to the session", async (t) => {
   const transform = Object.getOwnPropertyDescriptor(globalThis, "XRRigidTransform");
   Object.defineProperty(globalThis, "XRRigidTransform", {
     configurable: true,
@@ -143,4 +143,21 @@ test("AR preview keeps its last anchored pose and releases the anchor when reset
   binding.set();
   assert.equal(release.mock.callCount(), 1);
   assert.equal(binding.update(frame), undefined);
+
+  tracked = true;
+  binding.set(measured);
+  binding.update(frame);
+  await Promise.resolve();
+  assert.deepEqual(binding.update(frame), corrected);
+  binding.dispose();
+  assert.equal(binding.update(frame), undefined);
+  assert.equal(release.mock.callCount(), 1);
+
+  const closing = createViewAnchor(space);
+  closing.set(measured);
+  closing.update(frame);
+  closing.dispose();
+  await Promise.resolve();
+  assert.equal(closing.update(frame), undefined);
+  assert.equal(release.mock.callCount(), 1);
 });
